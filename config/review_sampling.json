@@ -1,0 +1,6 @@
+{
+  "min_text_chars": 20,
+  "min_text_chars_by_language": {"schinese": 10, "tchinese": 10, "japanese": 10},
+  "min_negative_per_game": 10,
+  "split_languages": ["english", "koreana", "schinese", "tchinese", "japanese"]
+}

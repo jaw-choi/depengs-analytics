@@ -1,0 +1,478 @@
+{
+  "$defs": {
+    "DataSource": {
+      "additionalProperties": true,
+      "properties": {
+        "name": {
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "type": {
+          "description": "api, athena, file, mock 등",
+          "minLength": 1,
+          "title": "Type",
+          "type": "string"
+        },
+        "uri": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Uri"
+        },
+        "record_count": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Record Count"
+        },
+        "collected_at": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Collected At"
+        }
+      },
+      "required": [
+        "name",
+        "type"
+      ],
+      "title": "DataSource",
+      "type": "object"
+    },
+    "InputRef": {
+      "description": "Marketing Agent가 사용한 입력 문서의 출처.",
+      "properties": {
+        "agent_name": {
+          "title": "Agent Name",
+          "type": "string"
+        },
+        "generated_at": {
+          "format": "date-time",
+          "title": "Generated At",
+          "type": "string"
+        },
+        "run_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Run Id"
+        },
+        "demo": {
+          "title": "Demo",
+          "type": "boolean"
+        },
+        "location": {
+          "title": "Location",
+          "type": "string"
+        }
+      },
+      "required": [
+        "agent_name",
+        "generated_at",
+        "demo",
+        "location"
+      ],
+      "title": "InputRef",
+      "type": "object"
+    },
+    "Post": {
+      "additionalProperties": false,
+      "properties": {
+        "text": {
+          "minLength": 1,
+          "title": "Text",
+          "type": "string"
+        },
+        "hashtags": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Hashtags",
+          "type": "array"
+        },
+        "trend_candidate_ids": {
+          "default": [],
+          "items": {
+            "type": "integer"
+          },
+          "title": "Trend Candidate Ids",
+          "type": "array"
+        },
+        "insight_refs": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Insight Refs",
+          "type": "array"
+        },
+        "feature_refs": {
+          "default": [],
+          "description": "config/game_info.json verified_features 인덱스",
+          "items": {
+            "type": "integer"
+          },
+          "title": "Feature Refs",
+          "type": "array"
+        }
+      },
+      "required": [
+        "text",
+        "hashtags"
+      ],
+      "title": "Post",
+      "type": "object"
+    },
+    "Posts": {
+      "additionalProperties": false,
+      "properties": {
+        "instagram": {
+          "$ref": "#/$defs/Post"
+        },
+        "x": {
+          "$ref": "#/$defs/Post"
+        },
+        "steam": {
+          "$ref": "#/$defs/Post"
+        }
+      },
+      "required": [
+        "instagram",
+        "x",
+        "steam"
+      ],
+      "title": "Posts",
+      "type": "object"
+    },
+    "RankedKeyword": {
+      "additionalProperties": true,
+      "properties": {
+        "candidate_id": {
+          "title": "Candidate Id",
+          "type": "integer"
+        },
+        "keyword": {
+          "title": "Keyword",
+          "type": "string"
+        },
+        "source": {
+          "title": "Source",
+          "type": "string"
+        },
+        "relevance": {
+          "maximum": 100,
+          "minimum": 0,
+          "title": "Relevance",
+          "type": "number"
+        },
+        "customer_fit": {
+          "maximum": 100,
+          "minimum": 0,
+          "title": "Customer Fit",
+          "type": "number"
+        },
+        "popularity_score": {
+          "anyOf": [
+            {
+              "maximum": 100,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Popularity Score"
+        },
+        "score": {
+          "title": "Score",
+          "type": "number"
+        }
+      },
+      "required": [
+        "candidate_id",
+        "keyword",
+        "source",
+        "relevance",
+        "customer_fit",
+        "score"
+      ],
+      "title": "RankedKeyword",
+      "type": "object"
+    },
+    "Strategy": {
+      "additionalProperties": false,
+      "properties": {
+        "message": {
+          "minLength": 1,
+          "title": "Message",
+          "type": "string"
+        },
+        "rationale": {
+          "default": "",
+          "title": "Rationale",
+          "type": "string"
+        },
+        "insight_refs": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Insight Refs",
+          "type": "array"
+        }
+      },
+      "required": [
+        "message"
+      ],
+      "title": "Strategy",
+      "type": "object"
+    },
+    "TargetAudience": {
+      "additionalProperties": false,
+      "properties": {
+        "segment": {
+          "minLength": 1,
+          "title": "Segment",
+          "type": "string"
+        },
+        "rationale": {
+          "default": "",
+          "title": "Rationale",
+          "type": "string"
+        },
+        "insight_refs": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Insight Refs",
+          "type": "array"
+        }
+      },
+      "required": [
+        "segment"
+      ],
+      "title": "TargetAudience",
+      "type": "object"
+    },
+    "UsedInsight": {
+      "additionalProperties": false,
+      "properties": {
+        "ref": {
+          "description": "<source_agent>:<insight_id>",
+          "title": "Ref",
+          "type": "string"
+        },
+        "insight_id": {
+          "title": "Insight Id",
+          "type": "string"
+        },
+        "source_agent": {
+          "title": "Source Agent",
+          "type": "string"
+        },
+        "source_type": {
+          "enum": [
+            "human",
+            "ai",
+            "gameplay_telemetry",
+            "competitor_review",
+            "store_page",
+            "other"
+          ],
+          "title": "Source Type",
+          "type": "string"
+        },
+        "usage": {
+          "enum": [
+            "claim",
+            "hypothesis",
+            "targeting"
+          ],
+          "title": "Usage",
+          "type": "string"
+        }
+      },
+      "required": [
+        "ref",
+        "insight_id",
+        "source_agent",
+        "source_type",
+        "usage"
+      ],
+      "title": "UsedInsight",
+      "type": "object"
+    }
+  },
+  "additionalProperties": true,
+  "properties": {
+    "schema_version": {
+      "const": "1.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "agent_name": {
+      "const": "marketing_agent",
+      "title": "Agent Name",
+      "type": "string"
+    },
+    "generated_at": {
+      "format": "date-time",
+      "title": "Generated At",
+      "type": "string"
+    },
+    "status": {
+      "enum": [
+        "success",
+        "partial",
+        "failed"
+      ],
+      "title": "Status",
+      "type": "string"
+    },
+    "review_status": {
+      "const": "draft_requires_human_review",
+      "title": "Review Status",
+      "type": "string"
+    },
+    "demo": {
+      "title": "Demo",
+      "type": "boolean"
+    },
+    "run_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Run Id"
+    },
+    "region": {
+      "title": "Region",
+      "type": "string"
+    },
+    "inputs": {
+      "additionalProperties": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/InputRef"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "title": "Inputs",
+      "type": "object"
+    },
+    "data_sources": {
+      "items": {
+        "$ref": "#/$defs/DataSource"
+      },
+      "title": "Data Sources",
+      "type": "array"
+    },
+    "summary": {
+      "title": "Summary",
+      "type": "string"
+    },
+    "target_audience": {
+      "$ref": "#/$defs/TargetAudience"
+    },
+    "strategy": {
+      "$ref": "#/$defs/Strategy"
+    },
+    "keyword_scoring": {
+      "additionalProperties": true,
+      "title": "Keyword Scoring",
+      "type": "object"
+    },
+    "ranked_keywords": {
+      "items": {
+        "$ref": "#/$defs/RankedKeyword"
+      },
+      "title": "Ranked Keywords",
+      "type": "array"
+    },
+    "posts": {
+      "$ref": "#/$defs/Posts"
+    },
+    "used_insights": {
+      "items": {
+        "$ref": "#/$defs/UsedInsight"
+      },
+      "title": "Used Insights",
+      "type": "array"
+    },
+    "warnings": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Warnings",
+      "type": "array"
+    },
+    "limitations": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Limitations",
+      "type": "array"
+    }
+  },
+  "required": [
+    "schema_version",
+    "agent_name",
+    "generated_at",
+    "status",
+    "review_status",
+    "demo",
+    "region",
+    "inputs",
+    "data_sources",
+    "summary",
+    "target_audience",
+    "strategy",
+    "keyword_scoring",
+    "ranked_keywords",
+    "posts",
+    "used_insights",
+    "warnings",
+    "limitations"
+  ],
+  "title": "MarketingReport",
+  "type": "object",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "marketing_report.schema.json"
+}

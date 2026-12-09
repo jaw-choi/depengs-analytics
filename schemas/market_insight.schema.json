@@ -1,0 +1,296 @@
+{
+  "$defs": {
+    "DataSource": {
+      "additionalProperties": true,
+      "properties": {
+        "name": {
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "type": {
+          "description": "api, athena, file, mock 등",
+          "minLength": 1,
+          "title": "Type",
+          "type": "string"
+        },
+        "uri": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Uri"
+        },
+        "record_count": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Record Count"
+        },
+        "collected_at": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Collected At"
+        }
+      },
+      "required": [
+        "name",
+        "type"
+      ],
+      "title": "DataSource",
+      "type": "object"
+    },
+    "Evidence": {
+      "additionalProperties": true,
+      "description": "인사이트 근거. 실제 계산 수치, 표본 크기, 리뷰 ID, 쿼리 등.",
+      "properties": {
+        "type": {
+          "enum": [
+            "metric",
+            "sample_size",
+            "review_id",
+            "query",
+            "note"
+          ],
+          "title": "Type",
+          "type": "string"
+        },
+        "value": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "integer"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "title": "Value"
+        },
+        "description": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Description"
+        },
+        "app_id": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "App Id"
+        }
+      },
+      "required": [
+        "type",
+        "value"
+      ],
+      "title": "Evidence",
+      "type": "object"
+    },
+    "Insight": {
+      "additionalProperties": false,
+      "description": "Customer/Market Agent가 공통으로 사용하는 인사이트 항목.",
+      "properties": {
+        "insight_id": {
+          "maxLength": 120,
+          "minLength": 1,
+          "title": "Insight Id",
+          "type": "string"
+        },
+        "source_type": {
+          "enum": [
+            "human",
+            "ai",
+            "gameplay_telemetry",
+            "competitor_review",
+            "store_page",
+            "other"
+          ],
+          "title": "Source Type",
+          "type": "string"
+        },
+        "category": {
+          "enum": [
+            "Difficulty",
+            "Balance",
+            "Strategy",
+            "Progression",
+            "Replayability",
+            "UX_UI",
+            "Performance",
+            "Content",
+            "Price",
+            "Other"
+          ],
+          "title": "Category",
+          "type": "string"
+        },
+        "sentiment": {
+          "enum": [
+            "positive",
+            "negative",
+            "neutral"
+          ],
+          "title": "Sentiment",
+          "type": "string"
+        },
+        "finding": {
+          "minLength": 1,
+          "title": "Finding",
+          "type": "string"
+        },
+        "evidence": {
+          "items": {
+            "$ref": "#/$defs/Evidence"
+          },
+          "minItems": 1,
+          "title": "Evidence",
+          "type": "array"
+        },
+        "recommendation": {
+          "default": "",
+          "title": "Recommendation",
+          "type": "string"
+        },
+        "marketing_eligible": {
+          "default": false,
+          "title": "Marketing Eligible",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "insight_id",
+        "source_type",
+        "category",
+        "sentiment",
+        "finding",
+        "evidence"
+      ],
+      "title": "Insight",
+      "type": "object"
+    }
+  },
+  "additionalProperties": true,
+  "description": "Market Intelligence Agent 결과. 경쟁사 분석은 마케팅 가설로만 사용한다.",
+  "properties": {
+    "schema_version": {
+      "const": "1.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "agent_name": {
+      "const": "market_agent",
+      "title": "Agent Name",
+      "type": "string"
+    },
+    "generated_at": {
+      "format": "date-time",
+      "title": "Generated At",
+      "type": "string"
+    },
+    "status": {
+      "enum": [
+        "success",
+        "partial",
+        "failed"
+      ],
+      "title": "Status",
+      "type": "string"
+    },
+    "demo": {
+      "title": "Demo",
+      "type": "boolean"
+    },
+    "run_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Run Id"
+    },
+    "data_sources": {
+      "items": {
+        "$ref": "#/$defs/DataSource"
+      },
+      "title": "Data Sources",
+      "type": "array"
+    },
+    "summary": {
+      "title": "Summary",
+      "type": "string"
+    },
+    "metrics": {
+      "additionalProperties": true,
+      "title": "Metrics",
+      "type": "object"
+    },
+    "insights": {
+      "items": {
+        "$ref": "#/$defs/Insight"
+      },
+      "title": "Insights",
+      "type": "array"
+    },
+    "limitations": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Limitations",
+      "type": "array"
+    }
+  },
+  "required": [
+    "schema_version",
+    "agent_name",
+    "generated_at",
+    "status",
+    "demo",
+    "data_sources",
+    "summary",
+    "metrics",
+    "insights",
+    "limitations"
+  ],
+  "title": "MarketInsightReport",
+  "type": "object",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "market_insight.schema.json"
+}

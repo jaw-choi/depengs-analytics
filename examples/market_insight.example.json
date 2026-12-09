@@ -1,0 +1,1168 @@
+{
+  "schema_version": "1.0",
+  "agent_name": "market_agent",
+  "generated_at": "2026-12-09T05:42:30.862789+00:00",
+  "status": "success",
+  "demo": true,
+  "run_id": "20261209T054230Z-d2ace4aa",
+  "data_sources": [
+    {
+      "name": "steam_store_appdetails",
+      "type": "mock",
+      "uri": null,
+      "record_count": 3
+    },
+    {
+      "name": "steam_user_reviews",
+      "type": "mock",
+      "uri": null,
+      "record_count": 18
+    }
+  ],
+  "summary": "[DEMO] 전략과 성장 요소에 긍정, 난이도에 부정 반응이 반복되는 가상 사례.",
+  "metrics": {
+    "games": [
+      {
+        "app_id": 1,
+        "name": "가상 경쟁 게임 1",
+        "description": "Wave defense with strategy and upgrades.",
+        "demo": true
+      },
+      {
+        "app_id": 2,
+        "name": "가상 경쟁 게임 2",
+        "description": "Wave defense with strategy and upgrades.",
+        "demo": true
+      },
+      {
+        "app_id": 3,
+        "name": "가상 경쟁 게임 3",
+        "description": "Wave defense with strategy and upgrades.",
+        "demo": true
+      }
+    ],
+    "review_count": 18,
+    "collected_review_count": 18,
+    "duplicate_rate_pct": 0.0,
+    "excluded_review_count": 0,
+    "statistics": [
+      {
+        "app_id": 1,
+        "n": 6,
+        "recommended_n": 4,
+        "recommendation_pct": 66.67,
+        "median_playtime_minutes": 157.5,
+        "playtime_known_n": 6,
+        "playtime_groups": [
+          {
+            "group": "<1h",
+            "n": 1,
+            "recommendation_pct": 100.0
+          },
+          {
+            "group": "1-5h",
+            "n": 5,
+            "recommendation_pct": 60.0
+          }
+        ]
+      },
+      {
+        "app_id": 2,
+        "n": 6,
+        "recommended_n": 4,
+        "recommendation_pct": 66.67,
+        "median_playtime_minutes": 157.5,
+        "playtime_known_n": 6,
+        "playtime_groups": [
+          {
+            "group": "<1h",
+            "n": 1,
+            "recommendation_pct": 100.0
+          },
+          {
+            "group": "1-5h",
+            "n": 5,
+            "recommendation_pct": 60.0
+          }
+        ]
+      },
+      {
+        "app_id": 3,
+        "n": 6,
+        "recommended_n": 4,
+        "recommendation_pct": 66.67,
+        "median_playtime_minutes": 157.5,
+        "playtime_known_n": 6,
+        "playtime_groups": [
+          {
+            "group": "<1h",
+            "n": 1,
+            "recommendation_pct": 100.0
+          },
+          {
+            "group": "1-5h",
+            "n": 5,
+            "recommendation_pct": 60.0
+          }
+        ]
+      }
+    ],
+    "sampling_method": "recent reviews across all languages; seeded random VOC subset per game and language",
+    "voc_sample_n": 18,
+    "voc_sample_by_game": {
+      "1": 6,
+      "2": 6,
+      "3": 6
+    },
+    "voc_label_count": 30,
+    "voc_summary": [
+      {
+        "category": "Strategy",
+        "sentiment": "positive",
+        "review_count": 9,
+        "evidence": [
+          {
+            "app_id": 1,
+            "review_id": "demo-1-5"
+          },
+          {
+            "app_id": 1,
+            "review_id": "demo-1-0"
+          },
+          {
+            "app_id": 1,
+            "review_id": "demo-1-2"
+          },
+          {
+            "app_id": 2,
+            "review_id": "demo-2-5"
+          },
+          {
+            "app_id": 2,
+            "review_id": "demo-2-0"
+          }
+        ]
+      },
+      {
+        "category": "Difficulty",
+        "sentiment": "negative",
+        "review_count": 6,
+        "evidence": [
+          {
+            "app_id": 1,
+            "review_id": "demo-1-5"
+          },
+          {
+            "app_id": 1,
+            "review_id": "demo-1-1"
+          },
+          {
+            "app_id": 2,
+            "review_id": "demo-2-1"
+          },
+          {
+            "app_id": 2,
+            "review_id": "demo-2-5"
+          },
+          {
+            "app_id": 3,
+            "review_id": "demo-3-5"
+          }
+        ]
+      },
+      {
+        "category": "Progression",
+        "sentiment": "positive",
+        "review_count": 6,
+        "evidence": [
+          {
+            "app_id": 1,
+            "review_id": "demo-1-0"
+          },
+          {
+            "app_id": 1,
+            "review_id": "demo-1-4"
+          },
+          {
+            "app_id": 2,
+            "review_id": "demo-2-0"
+          },
+          {
+            "app_id": 2,
+            "review_id": "demo-2-4"
+          },
+          {
+            "app_id": 3,
+            "review_id": "demo-3-0"
+          }
+        ]
+      },
+      {
+        "category": "Replayability",
+        "sentiment": "negative",
+        "review_count": 3,
+        "evidence": [
+          {
+            "app_id": 1,
+            "review_id": "demo-1-2"
+          },
+          {
+            "app_id": 2,
+            "review_id": "demo-2-2"
+          },
+          {
+            "app_id": 3,
+            "review_id": "demo-3-2"
+          }
+        ]
+      },
+      {
+        "category": "UX_UI",
+        "sentiment": "negative",
+        "review_count": 3,
+        "evidence": [
+          {
+            "app_id": 1,
+            "review_id": "demo-1-1"
+          },
+          {
+            "app_id": 2,
+            "review_id": "demo-2-1"
+          },
+          {
+            "app_id": 3,
+            "review_id": "demo-3-1"
+          }
+        ]
+      },
+      {
+        "category": "Performance",
+        "sentiment": "negative",
+        "review_count": 3,
+        "evidence": [
+          {
+            "app_id": 1,
+            "review_id": "demo-1-3"
+          },
+          {
+            "app_id": 2,
+            "review_id": "demo-2-3"
+          },
+          {
+            "app_id": 3,
+            "review_id": "demo-3-3"
+          }
+        ]
+      }
+    ],
+    "voc_by_game": {
+      "1": [
+        {
+          "category": "Strategy",
+          "sentiment": "positive",
+          "review_count": 3,
+          "evidence": [
+            {
+              "app_id": 1,
+              "review_id": "demo-1-5"
+            },
+            {
+              "app_id": 1,
+              "review_id": "demo-1-0"
+            },
+            {
+              "app_id": 1,
+              "review_id": "demo-1-2"
+            }
+          ]
+        },
+        {
+          "category": "Difficulty",
+          "sentiment": "negative",
+          "review_count": 2,
+          "evidence": [
+            {
+              "app_id": 1,
+              "review_id": "demo-1-5"
+            },
+            {
+              "app_id": 1,
+              "review_id": "demo-1-1"
+            }
+          ]
+        },
+        {
+          "category": "Progression",
+          "sentiment": "positive",
+          "review_count": 2,
+          "evidence": [
+            {
+              "app_id": 1,
+              "review_id": "demo-1-0"
+            },
+            {
+              "app_id": 1,
+              "review_id": "demo-1-4"
+            }
+          ]
+        },
+        {
+          "category": "Replayability",
+          "sentiment": "negative",
+          "review_count": 1,
+          "evidence": [
+            {
+              "app_id": 1,
+              "review_id": "demo-1-2"
+            }
+          ]
+        },
+        {
+          "category": "UX_UI",
+          "sentiment": "negative",
+          "review_count": 1,
+          "evidence": [
+            {
+              "app_id": 1,
+              "review_id": "demo-1-1"
+            }
+          ]
+        },
+        {
+          "category": "Performance",
+          "sentiment": "negative",
+          "review_count": 1,
+          "evidence": [
+            {
+              "app_id": 1,
+              "review_id": "demo-1-3"
+            }
+          ]
+        }
+      ],
+      "2": [
+        {
+          "category": "Strategy",
+          "sentiment": "positive",
+          "review_count": 3,
+          "evidence": [
+            {
+              "app_id": 2,
+              "review_id": "demo-2-5"
+            },
+            {
+              "app_id": 2,
+              "review_id": "demo-2-0"
+            },
+            {
+              "app_id": 2,
+              "review_id": "demo-2-2"
+            }
+          ]
+        },
+        {
+          "category": "Difficulty",
+          "sentiment": "negative",
+          "review_count": 2,
+          "evidence": [
+            {
+              "app_id": 2,
+              "review_id": "demo-2-1"
+            },
+            {
+              "app_id": 2,
+              "review_id": "demo-2-5"
+            }
+          ]
+        },
+        {
+          "category": "Progression",
+          "sentiment": "positive",
+          "review_count": 2,
+          "evidence": [
+            {
+              "app_id": 2,
+              "review_id": "demo-2-0"
+            },
+            {
+              "app_id": 2,
+              "review_id": "demo-2-4"
+            }
+          ]
+        },
+        {
+          "category": "UX_UI",
+          "sentiment": "negative",
+          "review_count": 1,
+          "evidence": [
+            {
+              "app_id": 2,
+              "review_id": "demo-2-1"
+            }
+          ]
+        },
+        {
+          "category": "Replayability",
+          "sentiment": "negative",
+          "review_count": 1,
+          "evidence": [
+            {
+              "app_id": 2,
+              "review_id": "demo-2-2"
+            }
+          ]
+        },
+        {
+          "category": "Performance",
+          "sentiment": "negative",
+          "review_count": 1,
+          "evidence": [
+            {
+              "app_id": 2,
+              "review_id": "demo-2-3"
+            }
+          ]
+        }
+      ],
+      "3": [
+        {
+          "category": "Strategy",
+          "sentiment": "positive",
+          "review_count": 3,
+          "evidence": [
+            {
+              "app_id": 3,
+              "review_id": "demo-3-0"
+            },
+            {
+              "app_id": 3,
+              "review_id": "demo-3-5"
+            },
+            {
+              "app_id": 3,
+              "review_id": "demo-3-2"
+            }
+          ]
+        },
+        {
+          "category": "Progression",
+          "sentiment": "positive",
+          "review_count": 2,
+          "evidence": [
+            {
+              "app_id": 3,
+              "review_id": "demo-3-0"
+            },
+            {
+              "app_id": 3,
+              "review_id": "demo-3-4"
+            }
+          ]
+        },
+        {
+          "category": "Difficulty",
+          "sentiment": "negative",
+          "review_count": 2,
+          "evidence": [
+            {
+              "app_id": 3,
+              "review_id": "demo-3-5"
+            },
+            {
+              "app_id": 3,
+              "review_id": "demo-3-1"
+            }
+          ]
+        },
+        {
+          "category": "Performance",
+          "sentiment": "negative",
+          "review_count": 1,
+          "evidence": [
+            {
+              "app_id": 3,
+              "review_id": "demo-3-3"
+            }
+          ]
+        },
+        {
+          "category": "Replayability",
+          "sentiment": "negative",
+          "review_count": 1,
+          "evidence": [
+            {
+              "app_id": 3,
+              "review_id": "demo-3-2"
+            }
+          ]
+        },
+        {
+          "category": "UX_UI",
+          "sentiment": "negative",
+          "review_count": 1,
+          "evidence": [
+            {
+              "app_id": 3,
+              "review_id": "demo-3-1"
+            }
+          ]
+        }
+      ]
+    },
+    "review_language": [
+      "english"
+    ],
+    "language_analysis": [
+      {
+        "app_id": 1,
+        "language": "english",
+        "review_count": 6,
+        "recommendation_pct": 66.67,
+        "voc_sample_count": 6,
+        "voc_summary": [
+          {
+            "category": "Strategy",
+            "sentiment": "positive",
+            "review_count": 3,
+            "evidence": [
+              {
+                "app_id": 1,
+                "review_id": "demo-1-5"
+              },
+              {
+                "app_id": 1,
+                "review_id": "demo-1-0"
+              },
+              {
+                "app_id": 1,
+                "review_id": "demo-1-2"
+              }
+            ]
+          },
+          {
+            "category": "Difficulty",
+            "sentiment": "negative",
+            "review_count": 2,
+            "evidence": [
+              {
+                "app_id": 1,
+                "review_id": "demo-1-5"
+              },
+              {
+                "app_id": 1,
+                "review_id": "demo-1-1"
+              }
+            ]
+          },
+          {
+            "category": "Progression",
+            "sentiment": "positive",
+            "review_count": 2,
+            "evidence": [
+              {
+                "app_id": 1,
+                "review_id": "demo-1-0"
+              },
+              {
+                "app_id": 1,
+                "review_id": "demo-1-4"
+              }
+            ]
+          },
+          {
+            "category": "Replayability",
+            "sentiment": "negative",
+            "review_count": 1,
+            "evidence": [
+              {
+                "app_id": 1,
+                "review_id": "demo-1-2"
+              }
+            ]
+          },
+          {
+            "category": "UX_UI",
+            "sentiment": "negative",
+            "review_count": 1,
+            "evidence": [
+              {
+                "app_id": 1,
+                "review_id": "demo-1-1"
+              }
+            ]
+          },
+          {
+            "category": "Performance",
+            "sentiment": "negative",
+            "review_count": 1,
+            "evidence": [
+              {
+                "app_id": 1,
+                "review_id": "demo-1-3"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "app_id": 2,
+        "language": "english",
+        "review_count": 6,
+        "recommendation_pct": 66.67,
+        "voc_sample_count": 6,
+        "voc_summary": [
+          {
+            "category": "Strategy",
+            "sentiment": "positive",
+            "review_count": 3,
+            "evidence": [
+              {
+                "app_id": 2,
+                "review_id": "demo-2-5"
+              },
+              {
+                "app_id": 2,
+                "review_id": "demo-2-0"
+              },
+              {
+                "app_id": 2,
+                "review_id": "demo-2-2"
+              }
+            ]
+          },
+          {
+            "category": "Difficulty",
+            "sentiment": "negative",
+            "review_count": 2,
+            "evidence": [
+              {
+                "app_id": 2,
+                "review_id": "demo-2-1"
+              },
+              {
+                "app_id": 2,
+                "review_id": "demo-2-5"
+              }
+            ]
+          },
+          {
+            "category": "Progression",
+            "sentiment": "positive",
+            "review_count": 2,
+            "evidence": [
+              {
+                "app_id": 2,
+                "review_id": "demo-2-0"
+              },
+              {
+                "app_id": 2,
+                "review_id": "demo-2-4"
+              }
+            ]
+          },
+          {
+            "category": "UX_UI",
+            "sentiment": "negative",
+            "review_count": 1,
+            "evidence": [
+              {
+                "app_id": 2,
+                "review_id": "demo-2-1"
+              }
+            ]
+          },
+          {
+            "category": "Replayability",
+            "sentiment": "negative",
+            "review_count": 1,
+            "evidence": [
+              {
+                "app_id": 2,
+                "review_id": "demo-2-2"
+              }
+            ]
+          },
+          {
+            "category": "Performance",
+            "sentiment": "negative",
+            "review_count": 1,
+            "evidence": [
+              {
+                "app_id": 2,
+                "review_id": "demo-2-3"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "app_id": 3,
+        "language": "english",
+        "review_count": 6,
+        "recommendation_pct": 66.67,
+        "voc_sample_count": 6,
+        "voc_summary": [
+          {
+            "category": "Strategy",
+            "sentiment": "positive",
+            "review_count": 3,
+            "evidence": [
+              {
+                "app_id": 3,
+                "review_id": "demo-3-0"
+              },
+              {
+                "app_id": 3,
+                "review_id": "demo-3-5"
+              },
+              {
+                "app_id": 3,
+                "review_id": "demo-3-2"
+              }
+            ]
+          },
+          {
+            "category": "Progression",
+            "sentiment": "positive",
+            "review_count": 2,
+            "evidence": [
+              {
+                "app_id": 3,
+                "review_id": "demo-3-0"
+              },
+              {
+                "app_id": 3,
+                "review_id": "demo-3-4"
+              }
+            ]
+          },
+          {
+            "category": "Difficulty",
+            "sentiment": "negative",
+            "review_count": 2,
+            "evidence": [
+              {
+                "app_id": 3,
+                "review_id": "demo-3-5"
+              },
+              {
+                "app_id": 3,
+                "review_id": "demo-3-1"
+              }
+            ]
+          },
+          {
+            "category": "Performance",
+            "sentiment": "negative",
+            "review_count": 1,
+            "evidence": [
+              {
+                "app_id": 3,
+                "review_id": "demo-3-3"
+              }
+            ]
+          },
+          {
+            "category": "Replayability",
+            "sentiment": "negative",
+            "review_count": 1,
+            "evidence": [
+              {
+                "app_id": 3,
+                "review_id": "demo-3-2"
+              }
+            ]
+          },
+          {
+            "category": "UX_UI",
+            "sentiment": "negative",
+            "review_count": 1,
+            "evidence": [
+              {
+                "app_id": 3,
+                "review_id": "demo-3-1"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "language_analysis_note": "Steam exposes review language, not reviewer country. Language is only a rough proxy for region; group sizes and recent-review sampling can differ.",
+    "positioning": []
+  },
+  "insights": [
+    {
+      "insight_id": "mkt-1-strategy-pos",
+      "source_type": "competitor_review",
+      "category": "Strategy",
+      "sentiment": "positive",
+      "finding": "가상 경쟁 게임 1: VOC 표본 6건 중 3건(50.0%)이 전략 및 빌드 다양성(Strategy)을(를) 긍정적으로 언급 (경쟁작 강점 후보)",
+      "evidence": [
+        {
+          "type": "metric",
+          "value": 3,
+          "description": "mention_review_count",
+          "app_id": 1
+        },
+        {
+          "type": "sample_size",
+          "value": 6,
+          "description": "voc_sample_reviews",
+          "app_id": 1
+        },
+        {
+          "type": "metric",
+          "value": 100.0,
+          "description": "recommendation_pct_among_mentioning_reviews",
+          "app_id": 1
+        },
+        {
+          "type": "review_id",
+          "value": "demo-1-0",
+          "app_id": 1
+        },
+        {
+          "type": "review_id",
+          "value": "demo-1-2",
+          "app_id": 1
+        },
+        {
+          "type": "review_id",
+          "value": "demo-1-5",
+          "app_id": 1
+        }
+      ],
+      "recommendation": "자사 게임의 전략 및 빌드 다양성 요소를 메시지 가설로 두고 플레이테스트로 검증",
+      "marketing_eligible": false
+    },
+    {
+      "insight_id": "mkt-1-progression-pos",
+      "source_type": "competitor_review",
+      "category": "Progression",
+      "sentiment": "positive",
+      "finding": "가상 경쟁 게임 1: VOC 표본 6건 중 2건(33.33%)이 성장 및 보상(Progression)을(를) 긍정적으로 언급 (경쟁작 강점 후보)",
+      "evidence": [
+        {
+          "type": "metric",
+          "value": 2,
+          "description": "mention_review_count",
+          "app_id": 1
+        },
+        {
+          "type": "sample_size",
+          "value": 6,
+          "description": "voc_sample_reviews",
+          "app_id": 1
+        },
+        {
+          "type": "metric",
+          "value": 100.0,
+          "description": "recommendation_pct_among_mentioning_reviews",
+          "app_id": 1
+        },
+        {
+          "type": "review_id",
+          "value": "demo-1-0",
+          "app_id": 1
+        },
+        {
+          "type": "review_id",
+          "value": "demo-1-4",
+          "app_id": 1
+        }
+      ],
+      "recommendation": "자사 게임의 성장 및 보상 요소를 메시지 가설로 두고 플레이테스트로 검증",
+      "marketing_eligible": false
+    },
+    {
+      "insight_id": "mkt-1-difficulty-neg",
+      "source_type": "competitor_review",
+      "category": "Difficulty",
+      "sentiment": "negative",
+      "finding": "가상 경쟁 게임 1: VOC 표본 6건 중 2건(33.33%)이 난이도(Difficulty)을(를) 부정적으로 언급 (경쟁작 약점 후보)",
+      "evidence": [
+        {
+          "type": "metric",
+          "value": 2,
+          "description": "mention_review_count",
+          "app_id": 1
+        },
+        {
+          "type": "sample_size",
+          "value": 6,
+          "description": "voc_sample_reviews",
+          "app_id": 1
+        },
+        {
+          "type": "metric",
+          "value": 50.0,
+          "description": "recommendation_pct_among_mentioning_reviews",
+          "app_id": 1
+        },
+        {
+          "type": "review_id",
+          "value": "demo-1-1",
+          "app_id": 1
+        },
+        {
+          "type": "review_id",
+          "value": "demo-1-5",
+          "app_id": 1
+        }
+      ],
+      "recommendation": "난이도 불만을 자사 플레이테스트에서 점검(해결했다고 단정해 홍보하지 않음)",
+      "marketing_eligible": false
+    },
+    {
+      "insight_id": "mkt-2-strategy-pos",
+      "source_type": "competitor_review",
+      "category": "Strategy",
+      "sentiment": "positive",
+      "finding": "가상 경쟁 게임 2: VOC 표본 6건 중 3건(50.0%)이 전략 및 빌드 다양성(Strategy)을(를) 긍정적으로 언급 (경쟁작 강점 후보)",
+      "evidence": [
+        {
+          "type": "metric",
+          "value": 3,
+          "description": "mention_review_count",
+          "app_id": 2
+        },
+        {
+          "type": "sample_size",
+          "value": 6,
+          "description": "voc_sample_reviews",
+          "app_id": 2
+        },
+        {
+          "type": "metric",
+          "value": 100.0,
+          "description": "recommendation_pct_among_mentioning_reviews",
+          "app_id": 2
+        },
+        {
+          "type": "review_id",
+          "value": "demo-2-0",
+          "app_id": 2
+        },
+        {
+          "type": "review_id",
+          "value": "demo-2-2",
+          "app_id": 2
+        },
+        {
+          "type": "review_id",
+          "value": "demo-2-5",
+          "app_id": 2
+        }
+      ],
+      "recommendation": "자사 게임의 전략 및 빌드 다양성 요소를 메시지 가설로 두고 플레이테스트로 검증",
+      "marketing_eligible": false
+    },
+    {
+      "insight_id": "mkt-2-progression-pos",
+      "source_type": "competitor_review",
+      "category": "Progression",
+      "sentiment": "positive",
+      "finding": "가상 경쟁 게임 2: VOC 표본 6건 중 2건(33.33%)이 성장 및 보상(Progression)을(를) 긍정적으로 언급 (경쟁작 강점 후보)",
+      "evidence": [
+        {
+          "type": "metric",
+          "value": 2,
+          "description": "mention_review_count",
+          "app_id": 2
+        },
+        {
+          "type": "sample_size",
+          "value": 6,
+          "description": "voc_sample_reviews",
+          "app_id": 2
+        },
+        {
+          "type": "metric",
+          "value": 100.0,
+          "description": "recommendation_pct_among_mentioning_reviews",
+          "app_id": 2
+        },
+        {
+          "type": "review_id",
+          "value": "demo-2-0",
+          "app_id": 2
+        },
+        {
+          "type": "review_id",
+          "value": "demo-2-4",
+          "app_id": 2
+        }
+      ],
+      "recommendation": "자사 게임의 성장 및 보상 요소를 메시지 가설로 두고 플레이테스트로 검증",
+      "marketing_eligible": false
+    },
+    {
+      "insight_id": "mkt-2-difficulty-neg",
+      "source_type": "competitor_review",
+      "category": "Difficulty",
+      "sentiment": "negative",
+      "finding": "가상 경쟁 게임 2: VOC 표본 6건 중 2건(33.33%)이 난이도(Difficulty)을(를) 부정적으로 언급 (경쟁작 약점 후보)",
+      "evidence": [
+        {
+          "type": "metric",
+          "value": 2,
+          "description": "mention_review_count",
+          "app_id": 2
+        },
+        {
+          "type": "sample_size",
+          "value": 6,
+          "description": "voc_sample_reviews",
+          "app_id": 2
+        },
+        {
+          "type": "metric",
+          "value": 50.0,
+          "description": "recommendation_pct_among_mentioning_reviews",
+          "app_id": 2
+        },
+        {
+          "type": "review_id",
+          "value": "demo-2-1",
+          "app_id": 2
+        },
+        {
+          "type": "review_id",
+          "value": "demo-2-5",
+          "app_id": 2
+        }
+      ],
+      "recommendation": "난이도 불만을 자사 플레이테스트에서 점검(해결했다고 단정해 홍보하지 않음)",
+      "marketing_eligible": false
+    },
+    {
+      "insight_id": "mkt-3-strategy-pos",
+      "source_type": "competitor_review",
+      "category": "Strategy",
+      "sentiment": "positive",
+      "finding": "가상 경쟁 게임 3: VOC 표본 6건 중 3건(50.0%)이 전략 및 빌드 다양성(Strategy)을(를) 긍정적으로 언급 (경쟁작 강점 후보)",
+      "evidence": [
+        {
+          "type": "metric",
+          "value": 3,
+          "description": "mention_review_count",
+          "app_id": 3
+        },
+        {
+          "type": "sample_size",
+          "value": 6,
+          "description": "voc_sample_reviews",
+          "app_id": 3
+        },
+        {
+          "type": "metric",
+          "value": 100.0,
+          "description": "recommendation_pct_among_mentioning_reviews",
+          "app_id": 3
+        },
+        {
+          "type": "review_id",
+          "value": "demo-3-0",
+          "app_id": 3
+        },
+        {
+          "type": "review_id",
+          "value": "demo-3-2",
+          "app_id": 3
+        },
+        {
+          "type": "review_id",
+          "value": "demo-3-5",
+          "app_id": 3
+        }
+      ],
+      "recommendation": "자사 게임의 전략 및 빌드 다양성 요소를 메시지 가설로 두고 플레이테스트로 검증",
+      "marketing_eligible": false
+    },
+    {
+      "insight_id": "mkt-3-progression-pos",
+      "source_type": "competitor_review",
+      "category": "Progression",
+      "sentiment": "positive",
+      "finding": "가상 경쟁 게임 3: VOC 표본 6건 중 2건(33.33%)이 성장 및 보상(Progression)을(를) 긍정적으로 언급 (경쟁작 강점 후보)",
+      "evidence": [
+        {
+          "type": "metric",
+          "value": 2,
+          "description": "mention_review_count",
+          "app_id": 3
+        },
+        {
+          "type": "sample_size",
+          "value": 6,
+          "description": "voc_sample_reviews",
+          "app_id": 3
+        },
+        {
+          "type": "metric",
+          "value": 100.0,
+          "description": "recommendation_pct_among_mentioning_reviews",
+          "app_id": 3
+        },
+        {
+          "type": "review_id",
+          "value": "demo-3-0",
+          "app_id": 3
+        },
+        {
+          "type": "review_id",
+          "value": "demo-3-4",
+          "app_id": 3
+        }
+      ],
+      "recommendation": "자사 게임의 성장 및 보상 요소를 메시지 가설로 두고 플레이테스트로 검증",
+      "marketing_eligible": false
+    },
+    {
+      "insight_id": "mkt-3-difficulty-neg",
+      "source_type": "competitor_review",
+      "category": "Difficulty",
+      "sentiment": "negative",
+      "finding": "가상 경쟁 게임 3: VOC 표본 6건 중 2건(33.33%)이 난이도(Difficulty)을(를) 부정적으로 언급 (경쟁작 약점 후보)",
+      "evidence": [
+        {
+          "type": "metric",
+          "value": 2,
+          "description": "mention_review_count",
+          "app_id": 3
+        },
+        {
+          "type": "sample_size",
+          "value": 6,
+          "description": "voc_sample_reviews",
+          "app_id": 3
+        },
+        {
+          "type": "metric",
+          "value": 50.0,
+          "description": "recommendation_pct_among_mentioning_reviews",
+          "app_id": 3
+        },
+        {
+          "type": "review_id",
+          "value": "demo-3-1",
+          "app_id": 3
+        },
+        {
+          "type": "review_id",
+          "value": "demo-3-5",
+          "app_id": 3
+        }
+      ],
+      "recommendation": "난이도 불만을 자사 플레이테스트에서 점검(해결했다고 단정해 홍보하지 않음)",
+      "marketing_eligible": false
+    }
+  ],
+  "limitations": [
+    "Recent review sample, not representative of all Steam users.",
+    "Multiple aspect labels per review; category counts may exceed sample size.",
+    "Playtime/recommendation association is not causal.",
+    "Competitor findings are marketing hypotheses, not verified strengths of our game.",
+    "Demo data is synthetic."
+  ]
+}

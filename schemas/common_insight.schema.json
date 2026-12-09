@@ -1,0 +1,147 @@
+{
+  "$defs": {
+    "Evidence": {
+      "additionalProperties": true,
+      "description": "인사이트 근거. 실제 계산 수치, 표본 크기, 리뷰 ID, 쿼리 등.",
+      "properties": {
+        "type": {
+          "enum": [
+            "metric",
+            "sample_size",
+            "review_id",
+            "query",
+            "note"
+          ],
+          "title": "Type",
+          "type": "string"
+        },
+        "value": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "integer"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "title": "Value"
+        },
+        "description": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Description"
+        },
+        "app_id": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "App Id"
+        }
+      },
+      "required": [
+        "type",
+        "value"
+      ],
+      "title": "Evidence",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Customer/Market Agent가 공통으로 사용하는 인사이트 항목.",
+  "properties": {
+    "insight_id": {
+      "maxLength": 120,
+      "minLength": 1,
+      "title": "Insight Id",
+      "type": "string"
+    },
+    "source_type": {
+      "enum": [
+        "human",
+        "ai",
+        "gameplay_telemetry",
+        "competitor_review",
+        "store_page",
+        "other"
+      ],
+      "title": "Source Type",
+      "type": "string"
+    },
+    "category": {
+      "enum": [
+        "Difficulty",
+        "Balance",
+        "Strategy",
+        "Progression",
+        "Replayability",
+        "UX_UI",
+        "Performance",
+        "Content",
+        "Price",
+        "Other"
+      ],
+      "title": "Category",
+      "type": "string"
+    },
+    "sentiment": {
+      "enum": [
+        "positive",
+        "negative",
+        "neutral"
+      ],
+      "title": "Sentiment",
+      "type": "string"
+    },
+    "finding": {
+      "minLength": 1,
+      "title": "Finding",
+      "type": "string"
+    },
+    "evidence": {
+      "items": {
+        "$ref": "#/$defs/Evidence"
+      },
+      "minItems": 1,
+      "title": "Evidence",
+      "type": "array"
+    },
+    "recommendation": {
+      "default": "",
+      "title": "Recommendation",
+      "type": "string"
+    },
+    "marketing_eligible": {
+      "default": false,
+      "title": "Marketing Eligible",
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "insight_id",
+    "source_type",
+    "category",
+    "sentiment",
+    "finding",
+    "evidence"
+  ],
+  "title": "Insight",
+  "type": "object",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "common_insight.schema.json"
+}
