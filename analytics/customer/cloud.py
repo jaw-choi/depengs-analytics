@@ -150,7 +150,12 @@ def digest(event):
     w = play_digest.window()
     results = play_digest.run_queries(boto3.client("athena"), os.environ["ATHENA_WORKGROUP"], play_digest.build_queries(w))
     s3 = s3_client()
-    report = play_digest.build_digest(results, w, previous=play_digest.read_previous(s3, BUCKET, BUCKET_OWNER))
+    survey = play_digest.read_previous(s3, BUCKET, BUCKET_OWNER, key="customer/latest.json")
+    writer = play_digest.bedrock_headline_writer(
+        boto3.client("bedrock-runtime", config=Config(read_timeout=60, retries={"max_attempts": 1})),
+        os.environ["BEDROCK_MODEL_ID"]) if os.environ.get("BEDROCK_MODEL_ID") else None
+    report = play_digest.build_digest(results, w, previous=play_digest.read_previous(s3, BUCKET, BUCKET_OWNER),
+                                      survey=survey, headline_writer=writer)
     if report is None:
         return {"status": "skipped", "reason": f"runs < {play_digest.MIN_RUNS}", "window": w}
     if not event.get("publish", True):
