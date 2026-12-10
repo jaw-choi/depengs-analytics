@@ -11,22 +11,127 @@
 - EKS/ECR/Grafana는 로컬 완성 이후 선택적으로 비교·배포한다. 팀 실습의 컨테이너 전환 필수 요건은 별도로 검토한다.
 
 ## 2. 아키텍처
+
+### 2.1 개요
 ```mermaid
-flowchart TD
-    S[Steam 게임 설명·리뷰] --> C[수집·정제]
-    C --> Q[Python 통계 계산]
-    C --> V[LLM VOC 다중 라벨 분류]
-    Q --> M[Market Intelligence Agent]
-    V --> M
-    M --> J[market_insight.json]
-    T[Google Trends·YouTube] --> K[트렌드 수집·필터링]
-    J --> A[Trend Marketing Agent]
-    K --> A
-    G[자사 게임 정보] --> A
-    H[팀원 고객 분석 결과] -. 선택 입력 .-> A
-    A --> P[SNS·Steam 홍보 초안]
-    A --> D[Discord 분석 리포트]
+flowchart LR
+    subgraph SRC["📥 데이터 소스"]
+        A["🎮 <b>Steam</b><br/>경쟁작 리뷰 · 상점 설명"]:::src
+        B["🧪 <b>Playtest</b><br/>고객 행동 · VOC"]:::src
+        C["▶️ <b>YouTube</b><br/>인기 영상 제목 · 댓글"]:::src
+    end
+
+    subgraph AG["🤖 AI 에이전트"]
+        D["<b>Market Intelligence</b><br/>경쟁작 VOC · 언어별 분석"]:::market
+        E["<b>Customer Insight</b><br/>플레이테스트 분석 · 팀원"]:::customer
+        F["<b>Trend Marketing ①</b><br/>트렌드 · 유행 표현 수집"]:::trend
+    end
+
+    S3[("☁️ <b>Amazon S3</b> · 비공개<br/><br/>market/ · market_언어/<br/>customer/<br/>trends/<br/>marketing/")]:::store
+
+    GI["📄 <b>자사 게임 정보</b><br/>검증된 기능만"]:::info
+    K["<b>Trend Marketing ②</b><br/>전략 · SNS 초안 생성<br/>규칙 검증 · 재작성"]:::trend
+
+    subgraph DC["💬 Discord · 관리자 검토"]
+        J1["📊 #시장분석"]:::discord
+        J2["🧑‍🤝‍🧑 #고객분석"]:::discord
+        J3["🔥 #트렌드"]:::discord
+        J4["📝 #홍보초안<br/>Instagram · X · Steam"]:::discord
+    end
+
+    A --> D
+    B --> E
+    C --> F
+    D -- 저장 --> S3
+    E -- 업로드 --> S3
+    F -- 저장 --> S3
+    S3 -- 시장 · 고객 분석 --> K
+    GI --> K
+    K -- 초안 저장 --> S3
+    S3 -- market --> J1
+    S3 -- customer --> J2
+    S3 -- trends --> J3
+    S3 -- marketing --> J4
+
+    classDef src fill:#f8fafc,stroke:#94a3b8,color:#0f172a
+    classDef market fill:#dbeafe,stroke:#2563eb,color:#1e3a8a
+    classDef customer fill:#ccfbf1,stroke:#0d9488,color:#134e4a
+    classDef trend fill:#f3e8ff,stroke:#9333ea,color:#581c87
+    classDef store fill:#ffedd5,stroke:#ea580c,stroke-width:3px,color:#7c2d12
+    classDef info fill:#f3f4f6,stroke:#6b7280,stroke-dasharray:4 3,color:#111827
+    classDef discord fill:#e0e7ff,stroke:#4f46e5,color:#312e81
+    style SRC fill:transparent,stroke:#cbd5e1
+    style AG fill:transparent,stroke:#cbd5e1
+    style DC fill:transparent,stroke:#a5b4fc
 ```
+
+- Trend Marketing Agent 한 번 실행 안에서 트렌드 수집 → 키워드·유행 표현 평가 → 초안 생성이 이어진다. 트렌드 결과는 `trends/`, 전략과 초안은 `marketing/`에 따로 저장한다(`agents/marketing_agent.py`).
+- 초안은 S3의 `market/`·`market_<언어>/`(지역 KR이면 `market_koreana`)와 `customer/`를 읽고, 자사 게임 정보(`config/game_info.json`)의 검증된 기능만 인용한다.
+- Customer Insight Agent는 팀원이 운영하며 `customer/`에 결과를 올린다. 이 저장소는 읽기만 한다.
+- Discord는 S3에 저장된 결과 4종을 채널 4개로 보낸다(`tools/discord_sender.py`의 `deliver_report`). 전송은 에이전트와 분리된 단계로, 초안의 `inputs`에 기록된 run ID로 시장·고객·트렌드·지역 시장 결과를 저장소 history에서 읽어 초안을 만들 때 쓴 데이터와 같은 데이터를 보낸다. `--send-discord`(생성 직후)와 `--stage discord`(검토 후)가 같은 경로를 쓰며, 입력 run을 찾지 못하면 다른 결과를 섞지 않고 전송을 멈춘다. 초안에 쓰이지 않은 언어별 결과만 참고 비교용으로 최신 결과를 쓴다. SNS 홍보 초안은 #홍보초안 채널로만 받고, SNS에 자동 게시하지 않는다.
+
+### 2.2 상세 흐름
+```mermaid
+flowchart LR
+    subgraph SRC[외부 데이터]
+        STEAM[Steam 게임 정보·리뷰<br/>경쟁작 3종]
+        YT[YouTube 인기 영상·댓글<br/>KR, 게임 카테고리]
+        GI[자사 게임 정보<br/>config/game_info.json]
+    end
+
+    subgraph MA[Agent 01 · Market Intelligence]
+        M1[리뷰 수집·정제<br/>중복 제거]
+        M2[Python 통계<br/>추천율·플레이 시간]
+        M3[VOC 표본 추출<br/>LLM 다중 라벨 분류]
+        M4[시장 가설 생성<br/>근거 리뷰 ID 검증]
+        M1 --> M2 --> M4
+        M1 --> M3 --> M4
+    end
+
+    subgraph S3[S3 결과 저장소]
+        SM[market/]
+        SC[customer/]
+        ST[trends/]
+        SK[marketing/]
+    end
+
+    subgraph TA[Agent 02 · Trend Marketing]
+        T1[트렌드 수집<br/>유행 표현 후보 추출]
+        T2[LLM 키워드 평가<br/>관련성·인기도·고객 니즈]
+        T3[LLM 홍보 초안 생성<br/>규칙 검증·재작성]
+        T1 --> T2 --> T3
+    end
+
+    CA[팀원 Customer Agent]
+
+    subgraph DC[Discord 채널]
+        D1["#시장분석"]
+        D2["#고객분석"]
+        D3["#트렌드"]
+        D4["#홍보초안<br/>Instagram·X·Steam"]
+    end
+
+    STEAM --> M1
+    M4 --> SM
+    CA -. 선택 .-> SC
+    YT --> T1
+    T1 --> ST
+    SM --> T2
+    SC -.-> T2
+    GI --> T2
+    GI --> T3
+    T3 --> SK
+    SM --> D1
+    SC --> D2
+    ST --> D3
+    SK --> D4
+```
+
+- S3에는 Agent별 결과(market, customer, trends, marketing)가 `latest.json`과 실행 이력으로 쌓인다. 기본값은 로컬 `outputs/shared`이며 `STORAGE_BACKEND=s3`일 때 S3를 쓴다.
+- 홍보 초안과 분석 리포트는 모두 Discord 채널로 받아 담당자가 검토한다. SNS에 자동 게시하지 않는다.
+- 같은 실행 안에서는 Market 결과를 메모리로 바로 넘기고, 단계를 나눠 실행할 때 S3에서 읽는다. 로컬 `outputs/`에도 사본이 남는다.
+
+Agent 간 결과는 공통 저장소(`tools/s3_storage.py`)로 주고받는다. 레이아웃은 로컬과 S3가 같다: `<prefix>/<namespace>/latest.json`(최근 성공 결과)과 `<prefix>/<namespace>/history/YYYY-MM-DD/<run_id>.json`(전체 실행 이력). namespace는 customer, market, trends, marketing, 언어별 실행 시 market_<언어>. 데모 데이터는 `demo/` 접두사로 분리한다. 버킷은 `GAMEPULSE_S3_BUCKET`·`GAMEPULSE_S3_PREFIX`로 지정하고, 인증은 AWS 프로필/역할을 쓰며 코드가 버킷을 만들거나 정책을 바꾸지 않는다.
 
 하나의 Python 프로젝트에서 두 Agent를 순서대로 실행한다. 수집 및 수치 계산은 일반 함수로 수행하고, LLM은 분류·해석·생성에 사용한다. 이번 제공 코드는 프레임워크 없는 고정 워크플로 기반이며, 추후 Strands Agents의 tool calling으로 확장 가능하다.
 
@@ -62,14 +167,16 @@ VOC 분류는 게임별 최대 50건을 고정 seed로 표본 추출해 최대 1
 LLM 응답 검증: 분류 응답에서 리뷰 ID가 빠지거나 지어낸 ID가 있으면 그 묶음을 한 번 다시 요청한다. 그래도 맞지 않으면 지어낸 ID의 라벨은 버리고, 처리되지 않은 리뷰 ID를 `metrics.voc_label_quality`에 남긴다. 시장 가설은 표본에 없는 근거 ID를 버리고, 유효한 근거가 없거나 목록 밖 카테고리를 쓴 가설은 통째로 버린 뒤 건수를 `metrics.hypothesis_quality`에 남긴다. 비추천을 일부러 더 뽑으므로 VOC 빈도는 추천율로 해석하지 않는다.
 
 ### 3.4 정량 분석 및 VOC
-| 분석 | 방법 |
-|---|---|
-| 표본 추천 비율 | 추천 리뷰 수 / 유효 리뷰 수 |
-| 플레이 시간 | 중앙값 및 결측 건수 |
-| 플레이 시간별 추천 | 1h 미만, 1~5h, 5~20h, 20h 이상 |
-| VOC 빈도 | 카테고리×감성별 중복 제거된 언급 리뷰 수 |
-| 홍보 포지셔닝 | 설명의 강조점과 실제 VOC 비교 |
-| 시장 기회 | 근거 리뷰 ID 및 검증 가설 |
+| 분석 | 방법 | 계산 | 결과 위치 |
+|---|---|---|---|
+| 표본 추천 비율 | 추천 리뷰 수 / 유효 리뷰 수 | Python | `metrics.statistics[].recommendation_pct` |
+| 플레이 시간 | 중앙값 및 결측 건수 | Python | `median_playtime_minutes`, `playtime_missing_n` |
+| 플레이 시간별 추천 | 1h 미만, 1~5h, 5~20h, 20h 이상 (10건 미만 구간은 `small_sample`) | Python 수치 + LLM 해석 | `playtime_groups`, `metrics.playtime_findings` |
+| VOC 빈도 | 카테고리×감성별 중복 제거된 언급 리뷰 수 | Python | `metrics.voc_summary`, `voc_by_game`, `mkt-<app>-…` 인사이트 |
+| 홍보 포지셔닝 | 설명의 강조점과 실제 VOC 비교 (match/partial/mismatch, 근거 리뷰 ID) | LLM | `metrics.positioning` |
+| 시장 기회 | 근거 리뷰 ID 및 검증 가설, depengs 기능 연결 | LLM | `mkt-hyp-…` 인사이트 (`recommendation`에 `[depengs 연결]`·`[검증]`) |
+
+LLM 종합 단계(포지셔닝·플레이 시간 해석·시장 기회)는 `config/market_analysis.json`의 모델(OpenAI는 gpt-4.1)을 쓰고, VOC 분류는 기본 모델을 쓴다. LLM에는 게임마다 리뷰 16건(비추천 절반)을 근거 후보로 주며, 표본에 없는 리뷰 ID는 버린다.
 
 VOC 분류 카테고리: Difficulty, Balance, Strategy, Progression, Replayability, UX_UI, Performance, Content, Price, Other (config/voc_categories.json, tools/schemas.py).
 한 리뷰에 여러 카테고리와 감성을 부여하는 속성 기반 감성 분석(ABSA)을 적용한다. 긍정/부정/중립 구분. LLM이 제공하지 않은 리뷰 ID를 만들지 않도록 검증한다.
@@ -90,7 +197,7 @@ VOC 분류 카테고리: Difficulty, Balance, Strategy, Progression, Replayabili
 ### 4.2 트렌드 수집
 | 소스 | 데이터 | 구현 |
 |---|---|---|
-| Google Trends Trending Now | 최근 급상승 검색어 | RSS 시도 / 공식 페이지 수동 보완 |
+| Google Trends Trending Now | 최근 급상승 검색어 | **사용 안 함**: 뉴스·사건 키워드 위주라 게임 홍보와 무관. `config/trend_sources.json`의 `google_trends`로 다시 켤 수 있음 |
 | YouTube Data API | 게임 인기 영상 제목 | videos.list, mostPopular, regionCode, category 20 |
 | 추가 확장 | 댓글, 밈, 네이버 데이터랩 | 시간 여유 시 |
 
@@ -121,9 +228,9 @@ Score = 0.5 × 관련성 + 0.3 × 인기도 + 0.2 × 고객 니즈 적합성.
 ## 5. 기술 스택 및 폴더
 - Python 3.10+, 표준 라이브러리 HTTP/CSV/JSON 및 통계; Pandas는 EDA 확장용
 - LLM: OpenAI API / Ollama / Amazon Bedrock 선택
-- dotenv: 환경변수 로딩, boto3: Bedrock을 사용할 때만
+- dotenv: 환경변수 로딩, boto3: S3 저장소 또는 Bedrock을 사용할 때만
 - 워크플로 기반 Agent 클래스 2개, 입력·출력 검증
-- 로컬 JSON/CSV, Discord Webhook, unittest
+- 결과 저장소: 로컬 JSON/CSV 또는 Amazon S3(공통 분석 버킷), Discord Webhook, unittest
 - 후순위: Streamlit, Strands Tool calling, Docker, ECR, EKS, Grafana
 
 ```text
@@ -137,6 +244,7 @@ game-marketing-agent/
 │   ├── review_analyzer.py
 │   ├── keyword_ranker.py
 │   ├── discord_sender.py
+│   ├── s3_storage.py
 │   ├── common.py
 │   ├── llm.py
 │   └── demo.py

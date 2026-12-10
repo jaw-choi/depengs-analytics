@@ -6,7 +6,7 @@
 ```text
 Steam API ──> Market Agent ──┐                     ┌─> Discord 리포트
 Customer Agent(팀원) ─────────┼─> 공유 저장소(local/S3) ─> Trend Marketing Agent ─┼─> SNS 홍보 초안
-Google Trends / YouTube ─────┘   customer/ market/ trends/ marketing/           └─> marketing/latest.json
+YouTube(인기 영상·유행 표현) ┘   customer/ market/ trends/ marketing/           └─> marketing/latest.json
 ```
 
 ## 1. 설치 (Windows PowerShell)
@@ -56,14 +56,17 @@ Marketing 단계는 `--region`을 [config/region_languages.json](config/region_l
 
 | 옵션 | 설명 |
 |---|---|
-| `--stage all\|market\|marketing` | `marketing` 단독 실행 시 저장소의 `market/latest.json`을 읽는다 |
+| `--stage all\|market\|marketing\|discord` | `marketing` 단독 실행 시 저장소의 `market/latest.json`·`customer/latest.json`을 읽고 트렌드만 새로 수집한다 |
 | `--demo` / `--cache` | 데모 / 수집 캐시 재사용(`data/raw`의 Steam 데이터, 저장소의 `trends/latest.json`). 캐시도 LLM은 호출 |
 | `--storage local\|s3` | 결과 저장소 (기본: `STORAGE_BACKEND`, 없으면 local) |
 | `--customer-file PATH` | 저장소 대신 지정 파일의 Customer Agent 결과 사용(스키마 검증) |
 | `--send-discord` | 명시한 경우에만 Discord 리포트 전송 (데모/market 단독 실행 불가) |
+| `--stage discord` | 저장소의 최신 결과(검토를 마친 초안)를 다시 만들지 않고 Discord로만 전송. 권장 순서: `--stage marketing`으로 초안 생성 → 검토 → `--stage discord` |
+
+Discord 리포트는 분야별 메시지 4개로 나뉜다: 시장 분석(`DISCORD_WEBHOOK_MARKET`), 고객 분석(`DISCORD_WEBHOOK_CUSTOMER`), 트렌드(`DISCORD_WEBHOOK_TRENDS`, 선택된 키워드의 뜻·근거와 제외된 후보), 홍보 초안(`DISCORD_WEBHOOK_DRAFTS`). 분야별 주소가 비어 있으면 `DISCORD_WEBHOOK_URL`로 보내고, 주소가 하나라도 잘못되면 아무것도 보내지 않는다. 메시지는 채널별 색이 다른 임베드 카드로 보낸다. 시장 분석은 전체 요약 카드에 이어 언어별 카드(추천 리뷰 중 강점 비율, 비추천 리뷰 중 불만 비율, 다른 언어와 다른 점)를 붙이고, 홍보 초안은 Instagram·X·Steam을 카드 하나씩 나눈다. 언어 비교는 `tools/language_insights.py`가 규칙으로 계산하며, 표본이 작은 비교(기준 8건 미만, 언급 3건 미만, 차이 15%p 미만)는 내보내지 않는다.
 
 LLM: OpenAI는 `OPENAI_API_KEY`; Ollama는 로컬 서버와 모델 준비 후 `LLM_PROVIDER=ollama`; Bedrock은 AWS 인증과 모델 접근 권한 확보 후 `LLM_PROVIDER=bedrock`. `LLM_MODEL`로 모델 지정.
-YouTube API 키가 없으면 Google Trends만 시도한다. 트렌드 수집 실패 시 경고를 남기고 일반 장르 문구로 초안을 생성한다.
+트렌드는 YouTube 인기 게임 영상과 인기 영상 댓글의 유행 표현에서 수집한다. Google 인기 검색어는 뉴스·사건 키워드 위주라 쓰지 않는다(`config/trend_sources.json`의 `google_trends`로 다시 켤 수 있음). YouTube API 키가 없거나 수집에 실패하면 경고를 남기고 트렌드 없이 일반 장르 문구로 초안을 생성한다.
 
 ## 4. 공유 저장소 (local / S3)
 
@@ -71,6 +74,7 @@ YouTube API 키가 없으면 Google Trends만 시도한다. 트렌드 수집 실
 <root>/                       local: outputs/shared/   S3: s3://$GAMEPULSE_S3_BUCKET/$GAMEPULSE_S3_PREFIX/
 ├── customer/  latest.json  history/YYYY-MM-DD/<run_id>.json
 ├── market/    latest.json  history/...
+├── market_<언어>/ latest.json  history/...   (언어별 분석: english, koreana, schinese, tchinese, japanese)
 ├── trends/    latest.json  history/...
 └── marketing/ latest.json  history/...
 ```
@@ -126,10 +130,16 @@ python main.py --stage marketing --customer-file path/to/customer.json
 
 ## 9. 데이터 및 분석 주의
 - 최근 리뷰 표본 기준이며 표본 추천율은 전체 평점이 아니다. 플레이 시간과 추천의 상관은 인과가 아니다.
+- 유행 표현은 영상 제목과 따로, "게임 홍보 문장에 자연스럽고 안전하게 쓸 수 있는가"(활용도·톤 점수, 같은 말 묶기)로 평가해 최대 5개까지 고른다(`config/keyword_scoring.json`의 `expressions`). 수집된 표현 전체와 평가는 `marketing_report.json`의 `expression_review`와 Discord #트렌드 채널에 나온다.
+- 쓰고 싶은 표현은 `config/marketing_draft.json`의 `preferred_expressions`에 적는다(예: `["GOAT"]`). 이번 수집에 실제로 있고 안전하다고 평가된 경우에만 Instagram 또는 X 초안에 반드시 넣고, 없으면 쓰지 않고 경고만 남긴다.
+- 초안의 유행어는 실제로 수집되어 선택된 표현(`ranked_keywords`)만 쓴다. LLM이 자기 지식으로 유행어를 지어내 넣지 않으며, 넣었다고 표시하면(`llm_slang`) 다시 쓴다. 비속어 패턴(`config/trend_expressions.json`의 `exclude_expression_patterns`)이 초안에 있으면 다시 쓴다.
+- 고객 설문 수치는 `config/marketing_draft.json`의 `min_sample_to_quote_numbers` 이상 응답일 때 쓸 수 있다(현재 1). 수치를 쓰면 '내부 테스트'처럼 출처를 밝혀야 하며, 없으면 다시 쓴다.
+- 시장 분석의 종합 단계(포지셔닝, 플레이 시간별 추천 해석, 시장 기회 가설)는 `config/market_analysis.json`의 모델(OpenAI는 gpt-4.1)로 만든다. 분석 지침은 `prompts/market_prompt.txt`.
+- 홍보 초안은 `config/marketing_draft.json`의 모델(OpenAI는 gpt-4.1)로 만든다. 게시물마다 검증된 기능 2개 미만, 사행성으로 읽힐 수 있는 표현(카지노·도박·베팅 등), 선택된 트렌드 미사용은 `warnings`에 남긴다. 해시태그는 `hashtags` 목록에만 두고 Steam 초안에는 쓰지 않는다.
 - VOC 표본은 20자 미만 짧은 리뷰를 빼고 게임별 비추천을 최소 10건까지 채운다(`config/review_sampling.json`). 그래서 VOC 빈도는 추천율이 아니다.
 - VOC는 고정 seed 표본을 분석하며 다중 라벨이라 비율 합이 100%를 넘을 수 있다. 라벨은 사람 검증이 필요하다.
 - 경쟁사 분석은 자사 게임의 검증된 강점이 아니라 마케팅 가설이다. AI 플레이 결과는 고객 만족도가 아니다.
-- Google Trends 검색 급등과 YouTube 영상 인기도는 다른 신호다. 영상 제목에서 추출한 표현은 유행어 후보이며 검증 필요.
+- YouTube 인기 영상과 댓글 속 표현은 검색 수요를 나타내지 않는다. 추출한 표현은 유행어 후보이며 뜻풀이는 사람이 검증해야 한다.
 - LLM 출력은 JSON·근거 ID·인사이트 ref·기능 인덱스를 검증하지만 사실 검증을 대체하지 않는다. 모든 초안은 사람이 검토 후 게시한다.
 - Steam·Trends·YouTube·LLM·S3 실제 호출은 키와 권한에 의존하며 이 저장소의 테스트는 스텁으로만 검증한다.
 

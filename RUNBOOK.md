@@ -165,8 +165,8 @@ python main.py --stage marketing --region KR --send-discord
 | `Customer Agent result not found at ...` | 팀원 결과 없음 → 경쟁작 가설만으로 초안 생성. 팀원 업로드 확인 |
 | `No koreana review analysis for region KR; run --stage market --language koreana.` | 지역 참고 자료 없음. `--demo`에서는 정상 (가상 데이터에 한국어 없음) |
 | `No review language mapped for region XX` | `config/region_languages.json`에 지역 추가 |
-| `YOUTUBE_API_KEY not set; YouTube trends skipped.` | `.env`에 키 추가. 없으면 Google 인기 검색어만 사용 |
-| `get_trending_searches failed` / `get_popular_videos failed` | 해당 수집기 실패, 나머지는 계속 진행 |
+| `YOUTUBE_API_KEY not set; YouTube trends skipped.` | `.env`에 키 추가. 없으면 트렌드 없이 일반 장르 문구로 초안 생성 |
+| `get_popular_videos failed` (Google 인기 검색어를 켠 경우 `get_trending_searches failed`도) | 해당 수집기 실패, 나머지는 계속 진행 |
 | `extract_expressions failed: ...` | 유행 표현 추출 실패 (YouTube 할당량 초과, LLM 오류 등). 할당량·키·모델명 확인 |
 | `Expression candidates dropped by evidence check: N` | LLM 제안 중 검증 탈락 수. 정상 동작 |
 | `Expired or undated trend candidates excluded.` | 48시간 넘은 후보 제외. 새로 수집 |

@@ -23,12 +23,14 @@
 - `tools/__init__.py` — `tools` 디렉터리를 Python 패키지로 인식시키는 초기화 파일입니다.
 - `tools/common.py` — 여러 모듈이 공유하는 경로, JSON/CSV 처리 등 공통 기능을 제공합니다.
 - `tools/steam_collector.py` — Steam 게임 정보와 사용자 리뷰를 수집하거나 캐시에서 불러옵니다.
-- `tools/trend_collector.py` — Google Trends 및 YouTube 등에서 트렌드 후보 데이터를 가져오고 정리합니다.
+- `tools/trend_collector.py` — YouTube 인기 영상과 유행 표현에서 트렌드 후보를 가져오고 정리합니다. Google 인기 검색어 수집기도 있지만 기본으로 꺼져 있습니다.
+- `config/trend_sources.json` — 쓸 트렌드 수집기를 켜고 끕니다(`google_trends`: false, `youtube_popular`: true).
 - `tools/expression_extractor.py` — YouTube 인기 영상(기본: 게임 카테고리) 제목·댓글에서 LLM이 유행 표현 후보를 제안하면, 근거 영상에 글자 그대로 있는지와 등장 영상 수를 Python으로 검증해 트렌드 후보(`expression_candidate`)로 만듭니다.
 - `tools/review_analyzer.py` — 리뷰의 VOC 범주와 감성을 분류하고 분석에 필요한 리뷰 데이터를 가공합니다.
 - `tools/keyword_ranker.py` — 트렌드 후보의 관련성 및 점수를 계산해 우선순위를 정합니다.
 - `tools/llm.py` — 설정된 LLM 제공자(OpenAI, Ollama, Bedrock 등)에 요청을 전달하는 공통 인터페이스입니다.
-- `tools/discord_sender.py` — 분석 결과나 마케팅 요약을 Discord 웹훅으로 전송합니다.
+- `tools/discord_sender.py` — 시장·고객·트렌드·홍보 초안을 채널별 임베드 카드로 만들어 Discord 웹훅으로 전송합니다.
+- `tools/language_insights.py` — 언어별 시장 분석 결과(market_<lang>)를 비교해 언어별 강점·불만과 다른 언어와의 차이를 계산합니다.
 - `tools/demo.py` — 외부 API 호출 없이 준비된 데모 데이터를 사용해 파이프라인을 실행합니다.
 - `tools/schemas.py` — Agent 간 공통 JSON 규격(Pydantic)과 검증·JSON Schema 내보내기 CLI입니다.
 - `tools/s3_storage.py` — 분석 결과를 로컬 또는 S3의 `<namespace>/latest.json`, `history/`에 저장·조회합니다.
@@ -44,6 +46,7 @@
 - `config/game_info.json` — 마케팅 대상 게임의 설명, 확인된 기능, 링크와 CTA 정보를 저장합니다.
 - `config/voc_categories.json` — 팀 공통 VOC 범주 코드와 한국어 설명입니다.
 - `config/keyword_scoring.json` — 트렌드 키워드 점수 가중치, 임계값, 상위 개수, 트렌드 유효 시간입니다.
+- `config/marketing_draft.json` — 홍보 초안 작성 단계에서만 쓸 LLM 모델(provider별)과, 초안에 우선 쓸 유행 표현(`preferred_expressions`)입니다. 트렌드 평가 등 나머지 단계는 기본 모델을 씁니다.
 - `config/review_sampling.json` — VOC 표본에서 뺄 짧은 리뷰 기준(`min_text_chars`)과 게임별 비추천 최소 건수(`min_negative_per_game`)입니다.
 - `config/region_languages.json` — `--region` 국가 코드를 Steam 리뷰 언어 코드로 매핑합니다(예: KR → koreana). 마케팅 단계가 이 언어의 경쟁작 리뷰 분석을 지역 참고 자료로 넘깁니다.
 - `config/trend_expressions.json` — 유행 표현 추출 설정: 사용 여부, YouTube 카테고리(`category_id`, 20=게임, 24=엔터테인먼트, 비우면 전체), 영상 수, 영상당 댓글 수, LLM에 넘길 댓글 길이, 최소 등장 영상 수, 최소 글자 수, 최대 후보 수, 이 단계 전용 LLM 모델(`llm_models`), 제외할 공식 영상(제목 패턴·카테고리)과 비속어 패턴입니다.
