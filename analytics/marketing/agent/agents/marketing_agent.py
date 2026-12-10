@@ -1,6 +1,8 @@
 """고객·시장 분석 결과와 트렌드로 마케팅 전략 및 채널별 홍보 초안을 생성하는 에이전트입니다.
 
-입력: 저장소(local/S3)의 customer/latest.json, market/latest.json, trends(실시간 수집 또는 latest.json)
+입력: 저장소(local/S3)의 customer/latest.json, market/latest.json, trends(실시간 수집 또는 latest.json),
+      네이버 카페·블로그 참고 글(포스팅 구성·말투 참고용, tools/reference_posts.py)
+참고 글 수집 결과는 저장소 references/에 따로 저장한다(유행 표현 자료인 trends/와 구분).
 출력: 공통 규격 marketing_report (사용한 인사이트 ID·출처 기록) -> marketing/latest.json
 모든 결과는 관리자 검토용 초안이며 자동 게시하지 않는다.
 """
@@ -12,6 +14,8 @@ from tools.common import ROOT, load, save, now
 from tools.keyword_ranker import rank_keywords
 from tools.s3_storage import StorageError, new_run_id
 from tools.schemas import NON_CLAIM_SOURCES, SCHEMA_VERSION, validate
+from tools.reference_posts import (build_reference_report, collect_reference_posts, copied_phrases,
+                                   load_config as reference_config)
 from tools.trend_collector import build_trend_report, collect_trends
 
 AGENT_NAME = "marketing_agent"
@@ -197,6 +201,8 @@ X_LIMIT = 280
 PRE_RELEASE = re.compile(r"출시\s*(될|할)?\s*예정|곧\s*(\S+\s*){0,2}?(만나|만날|출시|찾아)|출시를\s*(앞|기대)|coming soon")
 # 설문·평가 수치나 '유저 평가'처럼 고객 반응을 공개적으로 주장하는 표현
 SURVEY_NUMBER = re.compile(r"\d+(\.\d+)?\s*점|\d+(\.\d+)?\s*%")
+# 응답 수와 관계없이 내부 테스트를 공개 평가처럼 부풀리는 표현(프롬프트에서 금지).
+INFLATED_CLAIM = re.compile(r"실제\s*(플레이어|유저|이용자)|많은\s*(플레이어|유저)|긍정적(인)?\s*평가|호평|극찬|입증|검증된\s*재미")
 SURVEY_CLAIM = re.compile(r"\d+(\.\d+)?\s*(점|%|퍼센트)|만족도|설문|플레이어\s*평가|유저\s*평가|높은\s*평가|호평")
 RELEASED_WORDS = ("지금 플레이", "지금 구매", "지금 다운로드", "지금 바로 플레이", "구매하세요")
 
@@ -218,7 +224,7 @@ def _banned_patterns():
     return [re.compile(p) for p in patterns]
 
 
-def fixable_issues(posts, game=None, required=(), quote_ok=True):
+def fixable_issues(posts, game=None, required=(), quote_ok=True, references=(), min_copy_chars=15):
     """LLM에게 다시 쓰게 할 수 있는 문제 목록(한국어 지시문). 비어 있으면 고칠 것이 없다.
     quote_ok=False면 표본이 충분한 고객 인사이트가 없으므로 설문 수치·평가 주장을 쓰면 안 된다."""
     issues = []
@@ -243,6 +249,13 @@ def fixable_issues(posts, game=None, required=(), quote_ok=True):
     for expression in required or ():
         if expression.casefold() not in social:
             issues.append(f"instagram 또는 x: 지정된 유행 표현 '{expression}'을 본문에 자연스럽게 넣고 trend_candidate_ids에 기록할 것")
+    for channel in CHANNELS:
+        found = INFLATED_CLAIM.search(posts[channel]["text"])
+        if found:
+            issues.append(f"{channel}: 내부 테스트를 공개 평가처럼 부풀리는 표현('{found.group(0)}') 삭제. "
+                          "평가·반응 대신 검증된 기능 설명으로 바꿀 것")
+    for channel, phrase in copied_phrases(posts, references, min_copy_chars, (game or {}).get("verified_features") or ()):
+        issues.append(f"{channel}: 참고 글(reference_posts)의 문장을 그대로 옮긴 부분('{phrase}')을 우리 게임에 맞게 새로 쓸 것")
     pre_release = (game or {}).get("release_status") == "pre-release"
     for channel in CHANNELS:
         post = posts[channel]
@@ -259,6 +272,30 @@ def fixable_issues(posts, game=None, required=(), quote_ok=True):
         if pre_release and any(w in lowered for w in RELEASED_WORDS):
             issues.append(f"{channel}: 이미 출시된 것처럼 읽히는 문구 삭제")
     return issues
+
+
+def resolve_takeaways(result, references):
+    """LLM이 적은 reference_takeaways와 post_angles를 검증한다. 참고 글에 없는 id는 버리고, 근거가 남지 않은 점은
+    통째로 버린다. post_angles는 남은 점의 번호만 인정한다. 반환: (takeaways, angles, 경고 목록)."""
+    known = {r["id"] for r in references}
+    raw = result.get("reference_takeaways") or []
+    kept, index_map, warnings = [], {}, []
+    for i, item in enumerate(raw if isinstance(raw, list) else []):
+        if not isinstance(item, dict) or not str(item.get("point", "")).strip():
+            continue
+        ids = [x for x in dict.fromkeys(str(r) for r in item.get("reference_ids") or []) if x in known]
+        if ids:
+            index_map[i] = len(kept)
+            kept.append({"point": str(item["point"]).strip(), "reference_ids": ids})
+    if references and len(kept) < len(raw if isinstance(raw, list) else []):
+        warnings.append(f"Dropped {len(raw) - len(kept)} reference takeaway(s) without valid reference ids.")
+    angles = {}
+    for channel, value in (result.get("post_angles") or {}).items() if isinstance(result.get("post_angles"), dict) else ():
+        if channel in ("instagram", "x") and isinstance(value, int) and value in index_map:
+            angles[channel] = index_map[value]
+    if references and set(angles) != {"instagram", "x"}:
+        warnings.append("Instagram/X drafts did not record a reference takeaway angle (post_angles).")
+    return kept, angles, warnings
 
 
 def drop_unused_trends(posts, ranked):
@@ -317,9 +354,11 @@ def normalize_posts(posts):
     return clean
 
 
-def draft_warnings(posts, ranked, game=None, quote_ok=True):
+def draft_warnings(posts, ranked, game=None, quote_ok=True, references=(), min_copy_chars=15):
     """초안 품질 점검. 규칙 위반은 아니지만 담당자가 봐야 할 점을 경고로 남긴다."""
-    warnings = []
+    warnings = [f"{channel} draft copies a reference post ('{phrase}'); rewrite before use."
+                for channel, phrase in copied_phrases(posts, references, min_copy_chars,
+                                                      (game or {}).get("verified_features") or ())]
     for channel in CHANNELS if not quote_ok else ():
         found = SURVEY_CLAIM.search(posts[channel]["text"])
         if found:
@@ -449,6 +488,34 @@ class TrendMarketingAgent:
             location = saved["latest"] or saved["history"]
         return report, location
 
+    def _load_references(self, root, mode, warnings):
+        """포스팅 참고 글. live는 새로 수집해 저장소 references/(local 또는 S3)와 data/raw/reference_posts.json에
+        저장하고, cache는 저장소 references/latest.json(저장소가 없으면 로컬 파일)을 쓴다. 데모에서는 쓰지 않는다.
+        반환: (참고 글 목록, 설정, references 문서, 위치)."""
+        config = reference_config(root)
+        path = root/"data/raw/reference_posts.json"
+        if mode == "demo" or not config.get("enabled"):
+            return [], config, None, None
+        if mode == "cache":
+            if self.store:
+                report = self.store.load_latest("references")
+                if report:
+                    return report["metrics"]["posts"], config, report, self.store.latest_location("references")
+            elif path.exists():
+                return load(path) or [], config, None, None
+            warnings.append("No cached reference posts; drafts written without them.")
+            return [], config, None, None
+        posts, collect_warnings, failed = collect_reference_posts(config, root)
+        warnings.extend(collect_warnings)
+        report = build_reference_report(posts, config, collect_warnings, failed)
+        location = None
+        if posts:
+            save(path, posts)
+        if self.store:
+            saved = self.store.save("references", report)
+            location = saved["latest"] or saved["history"]
+        return posts, config, (report if posts else None), location
+
     def run(self, market=None, root=ROOT, mode="live", region="KR", customer=None):
         demo = mode == "demo"
         warnings = []
@@ -501,6 +568,8 @@ class TrendMarketingAgent:
         game = load(root/"config/game_info.json")
         if not demo and (not game.get("game_name") or game.get("placeholder")):
             raise ValueError("Edit config/game_info.json with verified game facts first")
+        references, reference_settings, reference_doc, reference_location = self._load_references(root, mode, warnings)
+        copy_chars = int(reference_settings.get("min_copy_chars", 15))
 
         draft_config = load(root/"config/marketing_draft.json") if (root/"config/marketing_draft.json").exists() else {}
         pool = insight_pool([customer, market], int(draft_config.get("min_sample_to_quote_numbers", 30)))
@@ -548,14 +617,15 @@ class TrendMarketingAgent:
                 "market_summary": market["summary"], "market_positioning": market_positioning(market),
                 "regional_market": regional,
                 "customer_summary": customer["summary"] if customer else None,
-                "ranked_trends": ranked, "required_expressions": required}
+                "ranked_trends": ranked, "required_expressions": required,
+                "reference_posts": [{k: r[k] for k in ("id", "title", "snippet")} for r in references]}
             result = draft_llm.json(prompt, payload)
             result["posts"] = normalize_posts(result["posts"])
             # 분량이 모자란 채널이 있으면 부족한 정도를 알려 주고 한 번만 다시 쓰게 한다.
             # 고친 초안이 규칙 검증을 통과하지 못하면 처음 초안을 쓴다.
             # 분량·X 글자 수·사행성 표현·출시 예정 안내 문제가 있으면 문제를 알려 주고 다시 쓰게 한다(최대 2번).
             # 다시 쓴 초안이 규칙 검증을 통과하고 문제가 줄었을 때만 바꾼다. 남은 문제는 경고로 남는다.
-            issues = fixable_issues(result["posts"], game, required, quote_ok)
+            issues = fixable_issues(result["posts"], game, required, quote_ok, references, copy_chars)
             for attempt in range(MAX_REVISIONS):
                 if not issues:
                     break
@@ -569,7 +639,7 @@ class TrendMarketingAgent:
                 except (KeyError, TypeError, ValueError, RuntimeError) as exc:
                     warnings.append(f"Draft revision {attempt + 1} failed and was skipped: {type(exc).__name__}")
                     continue
-                remaining = fixable_issues(revised["posts"], game, required, quote_ok)
+                remaining = fixable_issues(revised["posts"], game, required, quote_ok, references, copy_chars)
                 warnings.append(f"Draft revision {attempt + 1}: {len(issues)} issue(s) -> {len(remaining)}.")
                 if len(remaining) <= len(issues):
                     result, issues = revised, remaining
@@ -577,8 +647,10 @@ class TrendMarketingAgent:
         if not demo:
             warnings.extend(drop_unused_trends(result["posts"], ranked))
         used = resolve_used_insights(result, pool, game)
+        takeaways, angles, takeaway_warnings = resolve_takeaways(result, references)
+        warnings.extend(takeaway_warnings)
         if not demo:
-            warnings.extend(draft_warnings(result["posts"], ranked, game, quote_ok))
+            warnings.extend(draft_warnings(result["posts"], ranked, game, quote_ok, references, copy_chars))
 
         report = {
             "schema_version": SCHEMA_VERSION, "agent_name": AGENT_NAME, "generated_at": now(),
@@ -587,23 +659,31 @@ class TrendMarketingAgent:
             "inputs": {"market": input_ref(market, market_location),
                        "regional_market": input_ref(regional_doc, regional_location),
                        "customer": input_ref(customer, customer_location),
-                       "trends": input_ref(trend_report, trends_location or "collected")},
+                       "trends": input_ref(trend_report, trends_location or "collected"),
+                       "references": input_ref(reference_doc, reference_location or "collected")},
             "data_sources": [{"name": "market_agent", "type": "agent_result", "uri": market_location},
                              *([{"name": f"market_agent_{language}", "type": "agent_result", "uri": regional_location}]
                                if regional_doc else []),
                              *([{"name": "customer_agent", "type": "agent_result", "uri": customer_location}] if customer else []),
                              {"name": "trend_collector", "type": "agent_result", "uri": trends_location,
                               "record_count": len(trends)},
+                             *([{"name": "naver_reference_posts", "type": "agent_result" if reference_location else "api",
+                                 "uri": reference_location or "https://naverapihub.apigw.ntruss.com/search/v1",
+                                 "record_count": len(references)}] if references else []),
                              {"name": "game_info", "type": "file", "uri": "config/game_info.json"}],
             "summary": str(result.get("summary", "")),
             "target_audience": result["target_audience"], "strategy": result["strategy"],
             "keyword_scoring": {k: scoring.get(k) for k in ("weights", "min_relevance", "threshold", "top_k", "expressions")},
             "expression_review": expression_rows, "required_expressions": required,
             "ranked_keywords": ranked, "posts": result["posts"], "used_insights": used,
+            "reference_posts": [{k: r.get(k) for k in ("id", "source", "query", "title", "url")} for r in references],
+            "reference_takeaways": takeaways, "post_angles": angles,
             "warnings": warnings,
             "limitations": ["Draft for human review; do not auto-publish.",
                             "Competitor insights are hypotheses, not verified strengths of our game.",
                             "AI playtest results are not customer satisfaction.",
+                            *(["Reference posts (Naver) only guide structure and tone; check drafts for copied wording."]
+                              if references else []),
                             *(["Demo data is synthetic."] if demo else [])],
         }
         validate("marketing", report)

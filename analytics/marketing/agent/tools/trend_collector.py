@@ -6,6 +6,7 @@
 import os
 import re
 import xml.etree.ElementTree as ET
+from itertools import zip_longest
 from .common import http, get_json, now
 
 def get_trending_searches(region="KR", limit=20):
@@ -129,6 +130,8 @@ def search_genre_videos(region="KR", queries=(), per_query=15, limit=50, comment
 
 
 NAVER_KINDS = {"cafearticle": "naver_cafe", "blog": "naver_blog"}
+# 네이버 클라우드 플랫폼 NAVER API HUB 검색 API (developers.naver.com의 openapi.naver.com과 키·헤더가 다름)
+NAVER_SEARCH_URL = "https://naverapihub.apigw.ntruss.com/search/v1/{kind}"
 
 
 def _clean_naver_text(text):
@@ -138,44 +141,41 @@ def _clean_naver_text(text):
 
 
 def search_naver_titles(queries=(), kinds=("cafearticle", "blog"), per_query=100, sort="date",
-                        title_pattern=None, limit=None):
-    """네이버 카페·블로그 검색 결과의 글 제목. 한국 게이머가 직접 쓴 글이라 유행 표현 추출의 원자료로 쓴다
-    (그대로 후보가 되지 않는다). 키(NAVER_CLIENT_ID/SECRET)가 없으면 호출하지 않는다.
+                        title_pattern=None, limit=None, keep=None):
+    """네이버 카페·블로그 검색 결과. 포스팅 초안의 참고 글로 쓴다(tools/reference_posts.py).
+    키(NAVER_CLIENT_ID/SECRET)가 없으면 호출하지 않는다.
 
-    반환 형식은 expression_source_videos와 같다(video_id, title, comments=[]). 본문 요약은 쓰지 않고,
-    작성자·카페 이름도 담지 않는다. 같은 제목은 한 번만, title_pattern(예: 한글)에 맞는 제목만 남긴다."""
+    행: video_id, title, description(본문 요약 원문), query, source, url, published_at, comments=[].
+    작성자·카페 이름은 담지 않는다. 같은 제목은 한 번만, title_pattern(예: 한글)에 맞고 keep(item)이
+    참인 글만 남긴다(limit은 거른 뒤 적용)."""
     import json
     client_id, secret = os.getenv("NAVER_CLIENT_ID"), os.getenv("NAVER_CLIENT_SECRET")
     if not client_id or not secret or not queries:
         return []
-    headers = {"X-Naver-Client-Id": client_id, "X-Naver-Client-Secret": secret}
-    rows, seen = [], set()
+    headers = {"X-NCP-APIGW-API-KEY-ID": client_id, "X-NCP-APIGW-API-KEY": secret}
+    batches = []                               # (종류, 검색어)별 결과 목록
     for kind in kinds:
         if kind not in NAVER_KINDS:
             raise ValueError(f"unknown naver kind: {kind}")
         for query in queries:
-            data = json.loads(http(f"https://openapi.naver.com/v1/search/{kind}.json",
+            data = json.loads(http(NAVER_SEARCH_URL.format(kind=kind),
                                    params={"query": query, "display": min(100, int(per_query)), "sort": sort},
                                    headers=headers))
-            for item in data.get("items", []):
-                title = _clean_naver_text(item.get("title"))
-                if not title or title in seen or (title_pattern and not re.search(title_pattern, title)):
-                    continue
-                seen.add(title)
-                rows.append({"video_id": f"{NAVER_KINDS[kind]}-{len(rows) + 1}", "title": title, "query": query,
-                             "source": NAVER_KINDS[kind], "url": item.get("link"),
-                             "published_at": item.get("postdate"), "comments": []})
-    return rows[:int(limit)] if limit else rows
-
-
-def naver_source_titles(config):
-    """설정의 naver 항목(enabled, kinds, per_query, sort, limit)으로 네이버 제목을 모은다. 검색어는 YouTube와 같다."""
-    naver = config.get("naver") or {}
-    if not naver.get("enabled"):
-        return []
-    return search_naver_titles(config.get("search_queries") or (), naver.get("kinds") or ("cafearticle", "blog"),
-                               naver.get("per_query", 100), naver.get("sort", "date"),
-                               config.get("title_pattern"), naver.get("limit"))
+            batches.append([(kind, query, item) for item in data.get("items", [])])
+    # 검색어·종류마다 한 건씩 번갈아 담아, limit에 걸려도 한 검색어가 자료를 독차지하지 않게 한다.
+    rows, seen = [], set()
+    for kind, query, item in (entry for group in zip_longest(*batches) for entry in group if entry):
+        if limit and len(rows) >= int(limit):
+            break
+        title = _clean_naver_text(item.get("title"))
+        if not title or title in seen or (title_pattern and not re.search(title_pattern, title)) \
+                or (keep and not keep(item)):
+            continue
+        seen.add(title)
+        rows.append({"video_id": f"{NAVER_KINDS[kind]}-{len(rows) + 1}", "title": title, "query": query,
+                     "description": item.get("description"), "source": NAVER_KINDS[kind], "url": item.get("link"),
+                     "published_at": item.get("postdate"), "comments": []})
+    return rows
 
 
 def expression_source_videos(region, config):
@@ -201,9 +201,9 @@ def _expression_llm(llm, config):
 def collect_trends(region="KR", llm=None, root=None):
     """모든 트렌드 수집기를 실행한다. 실패한 수집기는 경고로 남기고 나머지 결과는 유지한다.
 
-    llm이 있으면 장르 검색 영상(또는 설정에 따라 인기 차트 영상)의 제목·댓글과, 켜져 있으면 네이버
-    카페·블로그 글 제목에서 유행 표현 후보도 추출한다(expression_source_videos, naver_source_titles,
-    tools/expression_extractor.py).
+    llm이 있으면 장르 검색 영상(또는 설정에 따라 인기 차트 영상)의 제목·댓글에서 유행 표현 후보도
+    추출한다(expression_source_videos, tools/expression_extractor.py). 네이버 글은 유행 표현이 아니라
+    포스팅 참고 자료로만 쓴다(tools/reference_posts.py).
     """
     from .common import ROOT, load
     rows, warnings, failed = [], [], []
@@ -225,15 +225,6 @@ def collect_trends(region="KR", llm=None, root=None):
         if config.get("enabled", True):
             try:
                 videos = expression_source_videos(region, config)
-                if (config.get("naver") or {}).get("enabled"):
-                    if not (os.getenv("NAVER_CLIENT_ID") and os.getenv("NAVER_CLIENT_SECRET")):
-                        warnings.append("NAVER_CLIENT_ID/SECRET not set; Naver titles skipped.")
-                    else:
-                        try:                       # 네이버가 실패해도 YouTube 제목으로 계속
-                            videos = videos + naver_source_titles(config)
-                        except (RuntimeError, ValueError, KeyError) as exc:
-                            failed.append("search_naver_titles")
-                            warnings.append(f"search_naver_titles failed: {type(exc).__name__}")
                 if not videos:
                     warnings.append("No source videos for expression extraction; check search_queries.")
                 expressions, report = extract_expressions(videos, _expression_llm(llm, config), region, config)

@@ -1,4 +1,5 @@
 """유행 표현 후보 추출: 근거 검증과 YouTube 수집을 네트워크 없이 확인합니다."""
+import json
 import unittest
 from unittest.mock import patch
 
@@ -180,9 +181,9 @@ class NaverTitleTests(unittest.TestCase):
         self.assertEqual(rows[1]["url"], "https://blog.naver.com/y/2")
         self.assertNotIn("작성자", str(rows))                              # 작성자 정보는 담지 않음
         url, params, headers = self.calls[0]
-        self.assertTrue(url.endswith("/v1/search/cafearticle.json"))
+        self.assertEqual(url, "https://naverapihub.apigw.ntruss.com/search/v1/cafearticle")
         self.assertEqual((params["display"], params["sort"]), (100, "date"))  # 최대 100
-        self.assertEqual(headers, {"X-Naver-Client-Id": "id", "X-Naver-Client-Secret": "sec"})
+        self.assertEqual(headers, {"X-NCP-APIGW-API-KEY-ID": "id", "X-NCP-APIGW-API-KEY": "sec"})
         self.assertNotIn("sec", str(params))                               # 키는 주소에 넣지 않음
 
     def test_no_keys_makes_no_calls(self):
@@ -191,40 +192,83 @@ class NaverTitleTests(unittest.TestCase):
             self.assertEqual(search_naver_titles(["타워 디펜스"]), [])
             http.assert_not_called()
 
-    def test_naver_titles_join_extraction_and_failure_keeps_youtube(self):
-        naver = [{"video_id": "naver_cafe-1", "title": "럭키비키 디펜스", "source": "naver_cafe",
-                  "url": "https://cafe.naver.com/x/1", "comments": []}]
-        llm = StubLLM({"expressions": [{"expression": "럭키비키", "meaning": "m", "video_ids": ["v3"]}]})
-        import json, tempfile
-        from pathlib import Path
-        from tools.common import ROOT, load
-        env = {"YOUTUBE_API_KEY": "k", "NAVER_CLIENT_ID": "id", "NAVER_CLIENT_SECRET": "sec"}
-        directory = tempfile.TemporaryDirectory()
-        self.addCleanup(directory.cleanup)
-        root = Path(directory.name)
-        (root / "config").mkdir()
-        config = load(ROOT / "config/trend_expressions.json")
-        config["naver"] = {**config.get("naver", {}), "enabled": True}       # 기본은 꺼짐, 여기서만 켬
-        (root / "config/trend_expressions.json").write_text(json.dumps(config, ensure_ascii=False), encoding="utf-8")
-        with patch.dict("os.environ", env), \
+    def test_limit_takes_turns_across_queries_and_kinds(self):
+        def fake_http(url, params=None, headers=None, **_):
+            kind = url.split("/")[-1]
+            return json.dumps({"items": [{"title": f"{params['query']} {kind} 글 {i}", "link": f"https://x/{i}"}
+                                         for i in range(10)]}).encode()
+        with patch.dict("os.environ", {"NAVER_CLIENT_ID": "id", "NAVER_CLIENT_SECRET": "sec"}), \
+             patch("tools.trend_collector.http", side_effect=fake_http):
+            rows = search_naver_titles(["가 후기", "나 추천"], per_query=10, limit=8)
+        self.assertEqual(len(rows), 8)
+        pairs = [(r["query"], r["source"]) for r in rows]
+        for query in ("가 후기", "나 추천"):                               # 첫 검색어가 상한을 독차지하지 않음
+            for source in ("naver_cafe", "naver_blog"):
+                self.assertEqual(pairs.count((query, source)), 2)
+        self.assertEqual([r["video_id"] for r in rows][:2], ["naver_cafe-1", "naver_cafe-2"])
+
+    def test_collect_trends_no_longer_uses_naver(self):
+        llm = StubLLM({"expressions": [{"expression": "셰프의 킥", "meaning": "m", "video_ids": ["v1"]}]})
+        with patch.dict("os.environ", {"YOUTUBE_API_KEY": "k", "NAVER_CLIENT_ID": "id", "NAVER_CLIENT_SECRET": "sec"}), \
              patch("tools.trend_collector.get_popular_videos", return_value=[]), \
              patch("tools.trend_collector.expression_source_videos", return_value=VIDEOS), \
-             patch("tools.trend_collector.naver_source_titles", return_value=naver):
-            rows, _, failed = collect_trends("KR", llm=llm, root=root)
-            evidence = rows[0]["evidence"]
-            self.assertEqual([(e["source"], e["url"]) for e in evidence],
-                             [("youtube", "https://www.youtube.com/watch?v=v2"), ("youtube", "https://www.youtube.com/watch?v=v3"),
-                              ("naver_cafe", "https://cafe.naver.com/x/1")])
-            self.assertEqual(rows[0]["evidence_sources"], {"naver_cafe": 1, "youtube": 2})
-            self.assertEqual(rows[0]["source"], "youtube_expression")        # Discord 구분용 이름 유지
-            self.assertEqual(failed, [])
-            with patch("tools.trend_collector.naver_source_titles", side_effect=RuntimeError("HTTP 401")):
-                rows, warnings, failed = collect_trends("KR", llm=llm, root=root)
-            self.assertEqual(rows[0]["evidence_sources"], {"youtube": 2})    # 네이버 실패해도 YouTube로 계속
-            self.assertEqual(failed, ["search_naver_titles"])
-            self.assertIn("search_naver_titles failed: RuntimeError", warnings)
-            rows, warnings, _ = collect_trends("KR", llm=llm)               # 실제 설정(꺼짐): 네이버 호출 안 함
-            self.assertEqual(rows[0]["evidence_sources"], {"youtube": 2})
+             patch("tools.trend_collector.search_naver_titles") as naver:
+            collect_trends("KR", llm=llm)
+        naver.assert_not_called()                                         # 네이버는 포스팅 참고 글 전용
+
+
+class ReferencePostTests(unittest.TestCase):
+    CONFIG = {"enabled": True, "search_queries": ["디펜스 게임 후기"], "kinds": ["cafearticle", "blog"],
+              "per_query": 30, "sort": "sim", "limit": 150, "title_pattern": "[가-힣]", "snippet_chars": 40,
+              "exclude_patterns": ["쳐|처들어|그만\\s*(쫌|좀)", "쿠폰", "\\[광고\\]", "방송 ?후기"]}
+    ITEMS = [{"title": "<b>디펜스 게임</b> 후기", "description": "합성하는 재미가 좋아요 #디펜스게임 #추천",
+              "link": "https://blog/1", "postdate": "20261201"},
+             {"title": "디펜스게임추천 그만쫌쳐들어와", "description": "", "link": "https://cafe/2"},
+             {"title": "[광고] 디펜스 게임 리뷰", "description": "협찬", "link": "https://blog/3"},
+             {"title": "쿠폰 정리", "description": "", "link": "https://blog/4"},
+             {"title": "12/8 방송 후기", "description": "", "link": "https://cafe/5"},
+             {"title": "랜덤 디펜스 추천", "description": "개꿀잼 게임", "link": "https://cafe/6"},
+             {"title": "시간 죽이기 좋은 게임 추천함", "description": "그만쫌처들어와라고 매일 함", "link": "https://cafe/7"}]
+
+    def fake_http(self, url, params=None, headers=None, **_):
+        return json.dumps({"items": self.ITEMS}).encode()
+
+    def test_filters_rude_ads_coupons_streams_and_strips_hashtags(self):
+        from tools.reference_posts import collect_reference_posts
+        with patch.dict("os.environ", {"NAVER_CLIENT_ID": "id", "NAVER_CLIENT_SECRET": "sec"}), \
+             patch("tools.trend_collector.http", side_effect=self.fake_http):
+            posts, warnings, failed = collect_reference_posts(self.CONFIG)
+        self.assertEqual([p["title"] for p in posts], ["디펜스 게임 후기"])   # 비속어('개-')·'쳐'·광고·쿠폰·방송 제외
+        self.assertEqual(posts[0]["snippet"], "합성하는 재미가 좋아요")
+        self.assertEqual((posts[0]["url"], posts[0]["published_at"]), ("https://blog/1", "20261201"))
+        self.assertEqual((warnings, failed), ([], []))
+
+    def test_off_no_keys_and_failure(self):
+        from tools.reference_posts import collect_reference_posts
+        with patch("tools.trend_collector.http") as http:
+            self.assertEqual(collect_reference_posts({**self.CONFIG, "enabled": False}), ([], [], []))
+            with patch.dict("os.environ", {"NAVER_CLIENT_ID": "", "NAVER_CLIENT_SECRET": ""}):
+                posts, warnings, _ = collect_reference_posts(self.CONFIG)
+            http.assert_not_called()
+        self.assertEqual(posts, [])
+        self.assertIn("NAVER_CLIENT_ID/SECRET not set", warnings[0])
+        with patch.dict("os.environ", {"NAVER_CLIENT_ID": "id", "NAVER_CLIENT_SECRET": "sec"}), \
+             patch("tools.trend_collector.http", side_effect=RuntimeError("HTTP 401")):
+            posts, warnings, failed = collect_reference_posts(self.CONFIG)
+        self.assertEqual((posts, failed), ([], ["search_naver_titles"]))
+        self.assertEqual(warnings, ["reference posts failed: RuntimeError"])
+
+    def test_copied_phrases_ignores_own_feature_text(self):
+        from tools.reference_posts import copied_phrases
+        refs = [{"title": "후기", "snippet": "몰려오는 적을 막아 내는 짜릿한 손맛이 최고예요"}]
+        posts = {"x": {"text": "몰려오는 적을 막아 내는 짜릿한 손맛이 최고예요!"},
+                 "steam": {"text": "같은 종류 펭귄 3마리를 합성해 최대 8등급까지"},
+                 "instagram": {"text": "짧은 글"}}
+        self.assertEqual(copied_phrases(posts, refs, 15), [("x", "몰려오는적을막아내는짜릿한손맛")])
+        refs.append({"title": "같은 종류 펭귄 3마리를 합성해 최대 8등급까지", "snippet": ""})
+        own = ["같은 종류 펭귄 3마리를 합성해 최대 8등급까지 키우는 확률 합성"]
+        self.assertEqual([c for c, _ in copied_phrases(posts, refs, 15, own)], ["x"])
+        self.assertEqual(copied_phrases(posts, [], 15), [])
 
 
 class OfficialVideoFilterTests(unittest.TestCase):

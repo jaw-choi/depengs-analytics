@@ -25,7 +25,8 @@ from pathlib import Path
 from .schemas import validate
 
 NAMESPACES = ("customer", "market", "trends", "marketing")
-SCHEMA_KIND = {"customer": "customer", "market": "market", "trends": "trends", "marketing": "marketing"}
+SCHEMA_KIND = {"customer": "customer", "market": "market", "trends": "trends", "references": "references",
+               "marketing": "marketing"}
 DEMO_PREFIX = "demo"
 # A market run limited to one Steam review language is stored as market_<language>
 # (e.g. market_koreana), so it never replaces market/latest.json, which the Marketing Agent reads.

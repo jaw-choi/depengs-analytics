@@ -126,7 +126,7 @@ python main.py --stage marketing --customer-file path/to/customer.json
 | data/processed/reviews.csv, classified_reviews.csv | 중복 제거 리뷰, VOC 다중 라벨 |
 | outputs/market_insight.json | Market Agent 결과 (공통 규격) |
 | outputs/marketing_report.json, sns_posts.json | 전략·키워드·채널별 초안 |
-| outputs/shared/{customer,market,trends,marketing}/ | 공유 저장소(local backend) |
+| outputs/shared/{customer,market,trends,references,marketing}/ | 공유 저장소(local backend) |
 
 ## 9. 데이터 및 분석 주의
 - 최근 리뷰 표본 기준이며 표본 추천율은 전체 평점이 아니다. 플레이 시간과 추천의 상관은 인과가 아니다.

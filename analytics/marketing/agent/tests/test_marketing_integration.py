@@ -13,12 +13,12 @@ from unittest.mock import patch
 
 import main
 from agents.marketing_agent import (TrendMarketingAgent, draft_warnings, drop_unused_trends, fixable_issues, insight_pool,
-                                    normalize_posts, review_expressions,
+                                    normalize_posts, resolve_takeaways, review_expressions,
                                     resolve_used_insights)
 from tools.common import ROOT, load, save
 from tools.discord_sender import deliver_report, format_report, send_discord_report, split_message
 from tools.s3_storage import ResultStore
-from tools.schemas import validate
+from tools.schemas import SchemaError, validate
 
 CUSTOMER = load(ROOT / "examples/customer_insight.example.json")
 GAME = {"placeholder": False, "game_name": "Test Defense", "verified_features": ["웨이브 방어", "타워 배치"], "cta": "",
@@ -30,6 +30,11 @@ def live(doc):
     doc["demo"] = False
     doc.pop("run_id", None)
     return doc
+
+
+REFERENCES = [{"id": "naver_blog-1", "source": "naver_blog", "query": "디펜스 게임 후기", "title": "디펜스 게임 후기",
+               "snippet": "무과금으로도 충분히 즐길 수 있었어요", "url": "https://blog.naver.com/x/1",
+               "published_at": "20261201"}]
 
 
 class StubLLM:
@@ -148,6 +153,30 @@ class MarketingRuleTests(unittest.TestCase):
         self.assertEqual(required, [])
         self.assertIn("unsafe", warnings[0])
 
+    def test_inflated_claims_are_fixable_even_without_numbers(self):
+        def post(text):
+            return {"text": text, "hashtags": [], "feature_refs": [], "trend_candidate_ids": []}
+        game = {"release_status": "pre-release"}
+        good = {"instagram": post("곧 출시 예정 " + "가" * 320), "x": post("곧 만나요 " + "가" * 100),
+                "steam": post("출시 예정 " + "가" * 520)}
+        claim = {**good, "steam": post("출시 예정. 실제 플레이어 설문에서 긍정적인 평가를 받았습니다 " + "가" * 520)}
+        for quote_ok in (True, False):
+            self.assertTrue(any("부풀리는 표현('실제 플레이어')" in i for i in fixable_issues(claim, game, quote_ok=quote_ok)))
+        self.assertEqual(fixable_issues(good, game), [])
+
+    def test_reference_takeaways_keep_only_known_ids_and_angles(self):
+        refs = [{"id": "naver_blog-1"}, {"id": "naver_cafe-2"}]
+        result = {"reference_takeaways": [{"point": "무과금 부담", "reference_ids": ["naver_blog-1", "naver_cafe-2", "x-9"]},
+                                          {"point": "지어낸 근거", "reference_ids": ["x-9"]},
+                                          {"point": "짧게 즐기기", "reference_ids": ["naver_cafe-2"]}],
+                  "post_angles": {"instagram": 2, "x": 1, "steam": 0}}
+        takeaways, angles, warnings = resolve_takeaways(result, refs)
+        self.assertEqual(takeaways, [{"point": "무과금 부담", "reference_ids": ["naver_blog-1", "naver_cafe-2"]},
+                                     {"point": "짧게 즐기기", "reference_ids": ["naver_cafe-2"]}])
+        self.assertEqual(angles, {"instagram": 1})                        # 버린 점을 가리킨 x는 인정 안 함
+        self.assertEqual(len(warnings), 2)
+        self.assertEqual(resolve_takeaways({}, []), ([], {}, []))           # 참고 글이 없으면 경고 없음
+
     def test_fixable_issues(self):
         def post(text, hashtags=()):
             return {"text": text, "hashtags": list(hashtags), "feature_refs": [], "trend_candidate_ids": []}
@@ -239,6 +268,7 @@ class LivePathIntegrationTests(unittest.TestCase):
              patch("agents.market_agent.get_game_details", side_effect=lambda app_id, fb=None: {"app_id": app_id, "name": f"G{app_id}", "description": "d"}), \
              patch("agents.market_agent.get_game_reviews", side_effect=reviews), \
              patch("agents.marketing_agent.collect_trends", return_value=(trends_now(), [], [])), \
+             patch("agents.marketing_agent.collect_reference_posts", return_value=(REFERENCES, [], [])), \
              patch.dict("os.environ", {"STORAGE_BACKEND": "local"}):
             return main.main(argv, root=root)
 
@@ -284,11 +314,27 @@ class LivePathIntegrationTests(unittest.TestCase):
             self.assertEqual({u["source_type"] for u in report["used_insights"]}, {"human", "competitor_review"})
             self.assertEqual(load(root / "outputs/marketing_report.json")["run_id"], report["run_id"])
             self.assertIn("customer_agent:cust-human-strategy-01", format_report(market, report, CUSTOMER))
+            draft_input = next(d for d in llm.inputs if "reference_posts" in d)      # 참고 글은 초안 단계에만 전달
+            self.assertEqual(draft_input["reference_posts"],
+                             [{"id": "naver_blog-1", "title": "디펜스 게임 후기", "snippet": "무과금으로도 충분히 즐길 수 있었어요"}])
+            self.assertEqual(report["reference_posts"][0]["url"], "https://blog.naver.com/x/1")
+            self.assertIn("naver_reference_posts", {s["name"] for s in report["data_sources"]})
+            references = store.load_latest("references", required=True)     # 참고 글은 references/에 따로 저장
+            self.assertEqual(references["agent_name"], "reference_collector")
+            self.assertEqual(references["metrics"]["posts"][0]["snippet"], "무과금으로도 충분히 즐길 수 있었어요")
+            self.assertEqual(report["inputs"]["references"]["run_id"], references["run_id"])
+            with self.assertRaises(SchemaError):                                # 작성자 정보는 규격에서 거부
+                bad = {**references, "metrics": {**references["metrics"],
+                                                 "posts": [{**REFERENCES[0], "bloggername": "작성자"}]}}
+                validate("references", bad)
 
             # 저장된 결과로 marketing 단계만 재실행(--cache: 트렌드도 저장소 latest 사용)
             llm2 = StubLLM(marketing_output(refs_hyp=["market_agent:mkt-hyp-01"]))
             self.assertEqual(self.run_main(root, llm2, ["--stage", "marketing", "--cache"]), 0)
             self.assertEqual(store.load_latest("marketing")["inputs"]["trends"]["run_id"], trends["run_id"])
+            cached = store.load_latest("marketing")
+            self.assertEqual(len(cached["reference_posts"]), 1)                     # --cache는 저장소의 참고 글 사용
+            self.assertEqual(cached["inputs"]["references"]["run_id"], references["run_id"])
 
             # --send-discord: 에이전트가 초안을 저장한 뒤, 별도 전송 단계가 초안과 그 입력 run을 저장소에서 읽어 보낸다.
             hook = {"DISCORD_WEBHOOK_URL": "https://discord.com/api/webhooks/1/token"}

@@ -136,6 +136,33 @@ class TrendReport(AgentResult):
         return self
 
 
+class ReferencePost(BaseModel):
+    """네이버 카페·블로그 참고 글 한 건. 작성자·카페 이름은 담지 않는다."""
+    model_config = ConfigDict(extra="forbid")
+    id: str = Field(min_length=1)
+    source: Literal["naver_cafe", "naver_blog"]
+    query: str
+    title: str = Field(min_length=1)
+    snippet: str = Field(description="본문 요약(해시태그 제거, 전체 본문 아님)")
+    url: Optional[str] = None
+    published_at: Optional[str] = Field(default=None, description="블로그 작성일 YYYYMMDD. 카페 글은 없음")
+
+
+class ReferenceReport(AgentResult):
+    """references/latest.json. 포스팅 초안 참고 글은 metrics.posts에 보관한다(유행 표현 자료 아님)."""
+    agent_name: Literal["reference_collector"]
+
+    @model_validator(mode="after")
+    def _posts(self):
+        posts = self.metrics.get("posts", [])
+        for row in posts:
+            ReferencePost.model_validate(row)
+        ids = [row["id"] for row in posts]
+        if len(ids) != len(set(ids)):
+            raise ValueError("reference post ids must be unique")
+        return self
+
+
 # ---------- Trend Marketing Agent 출력 ----------
 
 class InputRef(BaseModel):
@@ -254,6 +281,7 @@ MODELS = {
     "customer": CustomerInsightReport,
     "market": MarketInsightReport,
     "trends": TrendReport,
+    "references": ReferenceReport,
     "marketing": MarketingReport,
 }
 SCHEMA_FILES = {
@@ -261,6 +289,7 @@ SCHEMA_FILES = {
     "customer": "customer_insight.schema.json",
     "market": "market_insight.schema.json",
     "trends": "trend_report.schema.json",
+    "references": "reference_report.schema.json",
     "marketing": "marketing_report.schema.json",
 }
 

@@ -7,12 +7,6 @@
   "search_language": "ko",
   "title_pattern": "[가-힣]",
   "max_per_channel": 2,
-  "naver": {
-    "enabled": false,
-    "kinds": ["cafearticle", "blog"],
-    "per_query": 100,
-    "sort": "date"
-  },
   "category_id": "20",
   "video_limit": 150,
   "comments_per_video": 0,

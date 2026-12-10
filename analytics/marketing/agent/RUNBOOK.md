@@ -53,6 +53,7 @@ python main.py --stage marketing --region KR --send-discord
 |---|---|---|
 | 시장 분석 | `outputs/market_insight*.json` | `market/`, `market_<언어>/` |
 | 트렌드 후보 | `data/raw/trends.json` | `trends/` |
+| 네이버 참고 글 | `data/raw/reference_posts.json` | `references/` |
 | 마케팅 초안 | `outputs/marketing_report.json`, `outputs/sns_posts.json` | `marketing/` |
 | 리뷰·VOC 라벨 | `data/processed/reviews*.csv`, `classified_reviews*.csv` | — |
 
@@ -120,13 +121,26 @@ python main.py --stage marketing --region KR --send-discord
 | `comments_per_video` | 0 (제목만) | 제목은 유튜버가 쓴 훅 문구라 홍보 문장에 바로 쓸 말이 많고, 댓글은 잡담·비속어·방송인 이야기가 섞임. 댓글을 끄면 댓글 할당량도 0 |
 | `title_pattern` | `"[가-힣]"` | 제목에 한글이 있는 영상만. 지역·언어 지정만으로는 "타워 디펜스" 검색 결과가 영어 Roblox 영상으로 채워짐 |
 | `max_per_channel` | 2 | 한 채널의 연재 영상(예: 같은 게임 시리즈 5편)이 자료를 독차지하지 않게 |
-| `naver.enabled` | `false` (보류) | 네이버 카페·블로그 글 제목을 같은 검색어로 모아 YouTube 제목과 함께 추출. `.env`의 `NAVER_CLIENT_ID`/`NAVER_CLIENT_SECRET` 필요. 2026-12-10 시험 시 오류 `024 Scope Status Invalid`(앱의 사용 API에 "검색" 미추가)로 보류 — developers.naver.com > 내 애플리케이션 > API 설정 > 사용 API에 "검색" 추가 후 `true`로 켜고 `.env` 키 주석 해제 |
 | `category_id` | `"20"` (게임) | `video_source: "popular"`일 때만 사용 |
 | `min_videos` | 1 | 2일 때 "킹받네", "동공 지진" 같은 실제 유행어가 탈락 |
 | `min_expression_chars` | 2 | 한 글자는 다른 단어 속 부분 일치가 많음 |
 | `llm_models.openai` | `gpt-4.1` | gpt-4o-mini는 "평범한 단어 제외" 지시를 지키지 못함 |
 | `exclude_category_ids` / `exclude_title_patterns` | 음악(10), MV·Teaser·티저·예고편 등 | 공식 홍보 영상은 유행 표현 원자료로 부적합 |
 | `exclude_expression_patterns` | "개-", "존-" 접두어, 주요 욕설·초성 | 비속어는 홍보 문구에 쓸 수 없음 |
+
+**네이버 참고 글 (포스팅 초안용, 2026-12-10)** — `config/reference_posts.json`, `tools/reference_posts.py`
+
+네이버 카페·블로그 글은 유행 표현 추출에 쓰지 않고, 포스팅 초안 LLM에 `reference_posts`(제목 + 본문 요약)로만 넘긴다. 사람들이 디펜스 게임을 후기·추천할 때 무엇을 강조하고 어떤 구성·말투로 쓰는지 참고하는 용도이며, 문장 복사·다른 게임 이름·참고 글 내용을 우리 게임 사실처럼 쓰는 것은 프롬프트로 막는다. 초안이 참고 글과 공백 제외 `min_copy_chars`(15)자 이상 같으면 다시 쓰게 하고, 남으면 경고한다(검증된 기능 문장과 겹치는 부분은 제외).
+
+| 키 | 값 | 이유 |
+|---|---|---|
+| `search_queries` | 디펜스 게임 후기, 타워디펜스 후기, 웨이브 디펜스 후기, 디펜스 게임 추천 | 직접 플레이한 사람의 후기·추천 글. "게임 소개"는 장르가 섞이고 소개문 말투라 제외 |
+| `sort` | `"sim"` (정확도순) | 최신순은 스트리머 방송 후기·다른 장르 글이 많이 섞임 |
+| `per_query` / `limit` | 30 / 150 | 검색어·종류별로 번갈아 담아 카페·블로그 합쳐 150개. 한 검색어가 독차지하지 않게 |
+| `snippet_chars` | 160 | 본문 요약(해시태그 제거) 길이. API는 전체 본문을 주지 않는다 |
+| `exclude_patterns` | '쳐', 쿠폰, 광고·협찬, 방송 후기, 거래 글 + 유행 표현용 비속어 패턴 | 참고 자료는 일부 빠져도 되므로 초안 검사보다 넓게 거름('쳐들어오는 적' 같은 말도 빠짐) |
+
+API: 네이버 클라우드 플랫폼 **NAVER API HUB** 검색(`naverapihub.apigw.ntruss.com/search/v1/{blog,cafearticle}`, 헤더 `X-NCP-APIGW-API-KEY-ID`/`X-NCP-APIGW-API-KEY`). `.env`의 `NAVER_CLIENT_ID`/`NAVER_CLIENT_SECRET`에 API HUB 애플리케이션 인증 정보를 넣는다. developers.naver.com(openapi.naver.com) 키와는 호환되지 않는다(401 `024`). 하루 호출 한도 25,000회, 1회 실행에 8번 호출. 카페 글은 작성일이 오지 않는다. 결과는 저장소 `references/`(규격 `schemas/reference_report.schema.json`, 제목·요약·링크, 작성자 정보 없음)와 `data/raw/reference_posts.json`에 저장되고, `--cache` 실행 때 저장소의 `references/latest.json`을 다시 쓴다. 초안의 `inputs.references`에 사용한 run이 기록된다.
 
 **알려진 한계**
 - LLM의 **뜻풀이는 검증하지 않습니다.** 예: "감다살"(감 다 살았다)을 "감탄이 나올 정도로 살벌하다"로 잘못 설명. 게시 전 사람이 확인해야 합니다.

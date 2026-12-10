@@ -1,4 +1,4 @@
-"""장르 검색(또는 인기 차트) 영상과 네이버 카페·블로그 글의 제목(·댓글)에서 유행 표현 후보를 뽑고, 근거를 Python으로 검증합니다.
+"""장르 검색(또는 인기 차트) 영상의 제목(·댓글)에서 유행 표현 후보를 뽑고, 근거를 Python으로 검증합니다.
 
 LLM은 표현과 근거 영상 ID를 제안만 한다. 수집한 영상에 없는 ID, 그 영상 제목·댓글에 글자 그대로
 나오지 않는 표현은 버린다. 등장 영상 수는 LLM 답이 아니라 Python이 전체 자료에서 다시 센다.
@@ -11,7 +11,7 @@ from .common import now
 
 EXTRACT_PROMPT = (
     "You find Korean internet slang, buzzwords, catchphrases and meme expressions that are trending right now, "
-    "using ONLY the supplied titles (YouTube videos and Naver cafe/blog posts about the game genre, or popular videos) "
+    "using ONLY the supplied titles (YouTube videos about the game genre, or popular videos) "
     "and any top comments. "
     "Pick short expressions (a word or short phrase) that are reused across several videos or are clearly a meme/"
     "catchphrase. Copy each expression EXACTLY as it appears in the text (a literal substring). "
@@ -40,7 +40,7 @@ def _drop(report, expression, reason):
 
 
 def extract_expressions(videos, llm, region="KR", config=None):
-    """videos: expression_source_videos·naver_source_titles 결과(video_id, title, comments, 선택: source, url). 반환: (트렌드 후보 행 목록, {'proposed','dropped'})."""
+    """videos: expression_source_videos 결과(video_id, title, comments, 선택: source, url). 반환: (트렌드 후보 행 목록, {'proposed','dropped'})."""
     config = config or {}
     report = {"proposed": 0, "dropped": 0, "dropped_items": []}
     if not videos:
