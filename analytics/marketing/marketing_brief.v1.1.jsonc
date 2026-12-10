@@ -1,0 +1,240 @@
+{
+  "schema_version": "1.1.0", // 새 설문 구조를 반영한 전달 규격 버전
+  "report_id": null, // 분석 실행 시 생성할 보고서 ID
+  "generated_at": null, // 보고서 생성 시각, UTC
+
+  "game_profile": { // 게임 기본 정보
+    "game_id": "penguin_defense", // AWS 게임 ID
+    "game_name": "Tower Depengs", // 게임명
+    "platforms": ["windows"], // 현재 플랫폼
+    "supported_languages": ["ko", "en", "zh-Hans", "zh-Hant", "ja"], // 지원 언어
+    "business_model": null, // 판매 정책 확인 후 입력
+    "price": null, // 가격과 통화 확인 후 입력
+    "store_url": null // 공식 상점 주소 확인 후 입력
+  },
+  "analysis_context": { // 분석 범위
+    "purpose": "identify_audience_and_marketing_angles", // 타깃과 홍보 포인트 탐색
+    "collection_context": "playtest", // 이번 수집 맥락
+    "collection_id": null, // 테스트 회차 ID
+    "period_start": null, // 분석 시작 시각
+    "period_end": null, // 분석 종료 시각
+    "timezone": "Asia/Seoul", // 날짜 해석 기준
+    "app_versions": [], // 분석에 포함한 게임 버전
+    "survey_versions": [], // 분석에 포함한 설문 버전
+    "exclude_test_responses": true, // 테스트 응답 제외
+    "exclude_dev_builds": true // 개발 빌드 제외
+  },
+  "sources": { // 데이터 연결 정보
+    "telemetry": { // AWS 행동 데이터
+      "provider": "aws_athena", // 조회 시스템
+      "table": "game_analytics.events_live", // 기존 분석 뷰
+      "status": "not_queried", // 운영 데이터 조회 전
+      "collected_through": null // 수집이 확인된 마지막 시각
+    },
+    "survey": { // 새 설문 사본
+      "provider": "google_forms", // 설문 시스템
+      "migration_mode": "copy_then_edit", // 사본을 만든 뒤 수정
+      "deployment_status": "published_verified", // 실제 API에서 게시 상태 확인
+      "title": "Tower Depengs 플레이 테스트 설문조사", // 수정안 제목
+      "public_url": "https://docs.google.com/forms/d/e/1FAIpQLScPr-VnX402ySNTppVfd79ps89jm345N25NTn1I-cuCJJbGgg/viewform", // 현재 게시 주소
+      "api_form_id": "1uQsudh2tV33hwakdUx5IkbAbGuq4JSe88vQ9tv6riYQ", // 인증된 API 폼 ID
+      "source_form_url": "https://docs.google.com/forms/d/e/1FAIpQLSdt_OFjv1Dtiztm8jz4IsEOZtPgbwNs50GryVMrqyu7hhoVTQ/viewform", // 기존 폼 주소, 이력용
+      "survey_version": "depengs-survey-v2.1", // 중복 튜토리얼 문항 통합 후 정의 버전
+      "question_map_version": "depengs-survey-v2.1-map-v1", // 실제 54개 API 질문·행 ID 매핑
+      "logical_sections": 9, // 논리적 섹션 수, 실제 분기 섹션 수와 다를 수 있음
+      "content_question_blocks": 32, // Q1~Q32 본문 질문 블록
+      "metadata_question_blocks": 1, // 테스트 ID·빌드 버전 통합 단답형, 전체 33블록
+      "physical_sections": 13, // 분기 구현을 포함한 실제 섹션 수
+      "question_id_map": {"mapping_file": "analytics/customer/config/survey_v2_map.json"}, // 별도 설정 파일로 실제 ID 관리
+      "existing_response_state": "none_or_test_only" // 기존 응답은 없거나 테스트 응답만 있음
+    },
+    "steam_profile": { // 선택적 Steam 프로필 데이터
+      "status": "disabled" // 현재 사용하지 않음
+    }
+  },
+  "response_metadata_fields": { // 각 응답에 저장할 관리 필드의 형식, 실제 응답은 내부 저장소에 보관
+    "response_id": null, // 원본 응답 ID
+    "created_at": null, // 최초 제출 시각
+    "last_submitted_at": null, // 마지막 제출·수정 시각
+    "survey_version": null, // 매핑 설정의 설문 정의 버전, 응답자 입력과 구분
+    "reported_build_version": null, // 기록 문항에서 읽은 빌드 버전
+    "verified_build_version": null, // 로그 연결로 확인한 빌드 버전
+    "build_version_status": "unverified", // 빌드 확인 상태
+    "response_class": "unclassified", // production·test·unclassified
+    "participant_code": null // 현재 수정안에 공통 참가자 코드 없음
+  },
+  "identity_model": { // 이용자·실행·판 식별 기준
+    "installation_key": "installation_id", // 설치·PC 단위
+    "session_key": "session_id", // 실행 단위
+    "run_key": "run_id", // 판 단위
+    "participant_key": null, // 공통 참가자 식별자 없음
+    "join_status": "unavailable", // 개인별 행동·설문 연결 불가
+    "unmatched_policy": "aggregate_separately", // 미연결 기록은 별도 집계
+    "build_version_is_identity": false // 같은 버전으로 사람을 연결하지 않음
+  },
+  "coverage": { // 실제 분석 표본과 누락
+    "events": null, // 중복 제거 후 이벤트 수
+    "installations": null, // 설치 수
+    "sessions": null, // 실행 수
+    "verified_participants": null, // 확정 식별된 참가자 수
+    "runs_started": null, // 시작한 판 수
+    "runs_with_summary": null, // 종료 요약이 있는 판 수
+    "runs_without_summary": null, // 종료 요약이 없는 판 수
+    "survey_responses_received": null, // 전체 설문 응답 수
+    "survey_responses_included": null, // 분석에 포함한 응답 수
+    "test_responses_excluded": null, // 제외한 테스트 응답 수
+    "matched_survey_responses": null, // 확정 연결된 응답 수
+    "survey_match_rate": null // 분석 응답 중 확정 연결 비율
+  },
+  "common_metrics": { // 행동 기반 공통 지표
+    "run_playtime_seconds": {}, // play_sec 분포
+    "run_outcomes": {}, // clear·defeat·quit·unknown 분포
+    "tutorial_progress": {}, // 단계별 진입·스킵·완료
+    "language_usage": [], // 선택 언어별 실행 집계
+    "platform_usage": [], // steam·direct별 실행 집계
+    "crashes": {}, // 크래시와 영향받은 실행
+    "participant_retry_rate": null, // 참가자 연결 후 계산
+    "retention": null // 식별 기준·관찰 기간 정의 후 계산
+  },
+  "game_specific_metrics": { // Depengs 고유 행동 지표
+    "performance_by_mode": [], // 모드별 성적
+    "wave_end_distribution": [], // 종료 웨이브 분포
+    "unit_compositions": [], // 종류·등급별 유닛 보유
+    "merge_usage_and_results": {}, // 합성 사용량·결과
+    "upgrade_and_sell_usage": {}, // 강화·판매 사용량
+    "casino_usage_and_results": {}, // 카지노 이용·배팅·손익
+    "augment_preferences": [], // 증강 제시·선택 횟수
+    "item_preferences": [], // 아이템 제시·선택 횟수
+    "economy": {}, // 골드·티켓·수익 출처
+    "speed_usage": {}, // 배속별 사용 시간
+    "input_usage": {} // 클릭·단축키·기록창 사용
+  },
+  "player_feedback": { // 새 설문 Q1~Q32 집계
+    "player_background": { // SECTION 1
+      "gaming_days_last_week": [], // Q1 최근 일주일 게임 일수 구간
+      "defense_experience": [], // Q2 디펜스 경험
+      "self_reported_playtime": [], // Q3 오늘 플레이 시간 구간
+      "self_reported_run_count": [] // Q4 오늘 판 수 구간
+    },
+    "tutorial": { // SECTION 2
+      "completion_status": [], // Q5 완료·중간 스킵·처음 스킵·시작 못함
+      "noncompletion_reasons": [], // Q6 단일 공통 이유 문항, 완료자의 해당 없음을 분모에서 제외
+      "rule_understanding_helpfulness": {}, // Q7 규칙 이해 도움, 동의 1~5
+      "explanation_amount": [] // Q8 설명 양, 매우 부족~너무 많음
+    },
+    "core_experience": { // SECTION 3, Q9 각 행 동의 1~5
+      "enjoyment": {}, // Q9-1 즐거움
+      "engagement": {}, // Q9-2 집중
+      "goal_clarity": {}, // Q9-3 목표 이해
+      "control": {}, // Q9-4 원하는 대로 조작
+      "progress_clarity": {}, // Q9-5 진행 상황 파악
+      "challenge_fit": {}, // Q9-6 적절한 도전 수준
+      "strategic_freedom": {}, // Q9-7 조합·전략 시도
+      "mastery": {}, // Q9-8 능숙해지는 느낌
+      "achievement": {} // Q9-9 성취감
+    },
+    "results_and_balance": { // SECTION 4
+      "last_normal_run_result": [], // Q10 마지막 노말 판 결과, 미플레이·진행 중 포함
+      "reported_defeat_wave": {}, // Q11 패배 웨이브, 선택 숫자
+      "perceived_defeat_reasons": [], // Q12 주관적 패배 원인
+      "overall_difficulty": {}, // Q13 난이도 1~5, 높을수록 어려움
+      "balance_by_feature": { // Q14 난이도 1~5·경험 없음
+        "normal_enemies": {}, // 일반 몬스터
+        "bosses": {}, // 보스
+        "gold_acquisition_and_spending": {}, // 골드 획득·소비
+        "desired_unit_acquisition": {}, // 원하는 유닛 확보
+        "upgrade_resource_acquisition": {} // 강화 자원 확보
+      },
+      "top_balance_adjustment": [] // Q15 최우선 밸런스 조정 요소
+    },
+    "game_systems": { // SECTION 5
+      "satisfaction": { // Q16 만족도 1~5·미사용
+        "unit_draw": {}, // 유닛 뽑기
+        "unit_merge": {}, // 유닛 조합
+        "unit_upgrade": {}, // 강화
+        "unit_sell": {}, // 판매
+        "casino_ticket": {}, // 도박 티켓
+        "augments": {} // 증강
+      },
+      "most_fun_system": [], // Q17 가장 재미있는 시스템
+      "system_needing_improvement": [], // Q18 가장 개선이 필요한 시스템
+      "improvement_comment_themes": [] // Q19 구체적 개선 의견
+    },
+    "ui_and_controls": { // SECTION 6
+      "problem_selections": [], // Q20 UI·조작 불편, 복수 선택
+      "problem_comment_themes": [] // Q21 구체적 화면·상황
+    },
+    "graphics_and_audio": { // SECTION 7
+      "satisfaction": { // Q22 만족도 그리드
+        "art": {}, // 그림체, 만족도 1~5
+        "bgm": {}, // 배경 음악, 만족도 1~5·미청취
+        "sfx": {} // 효과음, 만족도 1~5·미청취
+      },
+      "combat_readability_difficulty": {}, // Q23 화면 파악 어려움
+      "visual_discomfort_reasons": [], // Q24 시각적 불편 이유
+      "audio_discomfort_reasons": [] // Q25 소리 관련 불편
+    },
+    "replay_and_exit": { // SECTION 8
+      "intent": { // Q26 동의 1~5
+        "improvement_expectation": {}, // 다음에는 더 잘할 것이라는 기대
+        "replay_intent": {}, // 재플레이 의향
+        "recommendation_intent": {} // 추천 의향
+      },
+      "replay_reason_themes": [], // Q27 재플레이 긍정·부정 이유
+      "primary_stop_reason": [] // Q28 오늘 플레이 종료 이유
+    },
+    "open_feedback": { // SECTION 9, 모두 선택 응답
+      "fun_moment_themes": [], // Q29 재미있었던 순간
+      "frustration_themes": [], // Q30 답답하거나 불편했던 순간
+      "feature_request_themes": [], // Q31 추가·개선 희망
+      "bug_report_themes": [] // Q32 버그 상황·재현 방법
+    }
+  },
+  "audience_segments": [], // 구분 가능한 집단별 분석
+  "behavior_feedback_comparisons": [], // 개인별 연결 확보 후 행동·만족도 결합 분석
+  "findings": [], // 표본 수·근거·한계를 포함한 관찰
+  "marketing_hypotheses": [], // 타깃·메시지·소재 가설과 검증 방법
+  "evidence_index": [], // 쿼리·응답 집계·분류 결과의 근거 목록
+
+  "processing_rules": { // 수집·집계 규칙
+    "deduplicate_events_by": "event_id", // 이벤트 중복 제거
+    "run_summary_is_primary": true, // 호환용 이벤트 중복 합산 금지
+    "survey_update_policy": "upsert_by_response_id", // 수정 응답 갱신
+    "survey_identity": ["api_form_id", "response_id"], // 폼 사본 간 응답 식별 구분
+    "group_by_versions": ["survey_version", "build_version"], // 설문·빌드 버전별 집계
+    "missing_states": ["not_shown", "unanswered", "not_experienced", "not_applicable", "unknown", "invalid"], // 분기 미노출·무응답·미경험·해당 없음·모름·오류
+    "likert_summary_fields": ["eligible_n", "valid_n", "missing_counts", "distribution", "mean", "median", "low_1_2_rate", "high_4_5_rate"], // 대상·유효 수·결측·분포·평균·중앙값·양끝 비율
+    "satisfaction_and_agreement_direction": "higher_is_more_positive", // 만족·동의 점수 방향
+    "difficulty_direction": "higher_is_harder", // Q13·Q14 점수 방향
+    "readability_difficulty_direction": "higher_is_more_difficult", // Q23 점수 방향
+    "tutorial_branch_policy": "evaluate_only_if_experienced", // Q7·Q8 일부라도 경험한 사람만
+    "defeat_branch_policy": "q11_q12_only_if_q10_defeat", // Q11·Q12 마지막 노말 결과 패배자만
+    "exclusive_option_policy": "flag_conflicts", // 없음·미청취와 다른 선택지의 상충 표시
+    "preserve_raw_answers": true, // 원본은 분석 내부 저장소에 보관
+    "require_metric_denominators": true, // 비율의 분자·분모·단위 필수
+    "require_evidence_for_findings": true, // 관찰에 근거 필수
+    "separate_intent_and_behavior": true, // 의향과 실제 행동 구분
+    "exclude_test_responses_by_explicit_marker": true // 확인된 테스트 표식·ID로 제외
+  },
+  "data_gaps": { // 새 설문 적용 후에도 미수집인 항목
+    "participant_code": "not_in_current_revision", // 개인별 연결 코드 없음
+    "acquisition_source": "not_collected", // 유입 경로 없음
+    "wishlist_intent": "not_collected", // 위시리스트 의향 없음
+    "purchase_intent": "not_collected", // 구매 의향 없음
+    "price_acceptance": "not_collected", // 가격 수용도 없음
+    "actual_conversion": "not_connected", // 실제 전환 성과 미연결
+    "testimonial_permission": "not_collected" // 홍보 인용 허용 여부 없음
+  },
+  "limitations": [ // 마케팅 에이전트 해석 제한
+    "설문 버전과 빌드 버전만으로 개인별 플레이 기록을 연결할 수 없음",
+    "기존 설문과 새 설문은 문구·척도가 달라 점수를 그대로 비교할 수 없음",
+    "Q9 핵심 경험 문구와 척도는 이후 버전 비교를 위해 유지해야 함",
+    "Q10은 마지막 노말 판의 자기보고이며 전체 판의 클리어율과 다름",
+    "Q26 추천 의향은 5점 동의 척도이며 NPS 지표가 아님",
+    "테스트 시간 종료·개인 시간 부족을 게임 불만에 따른 이탈로 분류하면 안 됨",
+    "미사용·미경험·미청취를 0점이나 중립 3점으로 변환하면 안 됨",
+    "Q23의 척도 라벨은 간격이 균등하다고 단정하지 말고 분포를 함께 확인해야 함",
+    "종료 요약과 크래시 기록의 누락·지연 가능성을 함께 보고해야 함",
+    "첨부 문서의 예시 참여자 수와 점수는 가상 데이터이므로 분석에서 제외함"
+  ]
+}

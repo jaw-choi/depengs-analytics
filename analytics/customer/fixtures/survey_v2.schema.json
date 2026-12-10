@@ -1,0 +1,1193 @@
+{
+  "formId": "1uQsudh2tV33hwakdUx5IkbAbGuq4JSe88vQ9tv6riYQ",
+  "info": {
+    "title": "Tower Depengs 플레이 테스트 설문조사",
+    "description": "Tower Depengs를 플레이해 주셔서 감사합니다!\n\n이 설문은 게임의 재미, 난이도, 조작 편의성 및 콘텐츠를 개선하기 위해 진행됩니다. 정답은 없으며, 실제 플레이하면서 느낀 점을 솔직하게 응답해 주세요.\n\n경험하지 않은 기능은 '해당 없음'을 선택해 주세요.\n예상 소요 시간: 약 5~8분",
+    "documentTitle": "Tower Depengs 플레이 테스트 설문조사 v2"
+  },
+  "settings": {
+    "emailCollectionType": "DO_NOT_COLLECT"
+  },
+  "revisionId": "0000014a",
+  "responderUri": "https://docs.google.com/forms/d/e/1FAIpQLScPr-VnX402ySNTppVfd79ps89jm345N25NTn1I-cuCJJbGgg/viewform",
+  "items": [
+    {
+      "itemId": "401ac9ab",
+      "title": "최근 일주일 동안 며칠 정도 게임을 플레이했나요?",
+      "questionItem": {
+        "question": {
+          "questionId": "181d67af",
+          "required": true,
+          "choiceQuestion": {
+            "type": "RADIO",
+            "options": [
+              {
+                "value": "0일"
+              },
+              {
+                "value": "1~2일"
+              },
+              {
+                "value": "3~4일"
+              },
+              {
+                "value": "5~7일"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "itemId": "734cbdbf",
+      "title": "디펜스 게임을 얼마나 플레이해 보셨나요?",
+      "questionItem": {
+        "question": {
+          "questionId": "4ebe1867",
+          "required": true,
+          "choiceQuestion": {
+            "type": "RADIO",
+            "options": [
+              {
+                "value": "처음이다"
+              },
+              {
+                "value": "몇 번 해봤다"
+              },
+              {
+                "value": "자주 플레이해 왔다"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "itemId": "1ccb23e2",
+      "title": "오늘 Tower Depengs를 얼마나 플레이했나요?",
+      "questionItem": {
+        "question": {
+          "questionId": "3c0fee74",
+          "required": true,
+          "choiceQuestion": {
+            "type": "RADIO",
+            "options": [
+              {
+                "value": "10분 미만"
+              },
+              {
+                "value": "10분 이상 ~ 20분 미만"
+              },
+              {
+                "value": "20분 이상 ~ 40분 미만"
+              },
+              {
+                "value": "40분 이상"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "itemId": "21ff789a",
+      "title": "오늘 몇 판을 플레이했나요?",
+      "questionItem": {
+        "question": {
+          "questionId": "3c9a84dc",
+          "required": true,
+          "choiceQuestion": {
+            "type": "RADIO",
+            "options": [
+              {
+                "value": "1판"
+              },
+              {
+                "value": "2~3판"
+              },
+              {
+                "value": "4~5판"
+              },
+              {
+                "value": "6판 이상"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "itemId": "6c1dd1c0",
+      "pageBreakItem": {},
+      "title": "튜토리얼"
+    },
+    {
+      "itemId": "03b2e1cc",
+      "title": "튜토리얼을 완료했나요?",
+      "questionItem": {
+        "question": {
+          "questionId": "34bd1881",
+          "required": true,
+          "choiceQuestion": {
+            "type": "RADIO",
+            "options": [
+              {
+                "value": "끝까지 완료했다",
+                "goToSectionId": "4b89d9f4"
+              },
+              {
+                "value": "중간에 넘겼다",
+                "goToAction": "NEXT_SECTION"
+              },
+              {
+                "value": "처음부터 건너뛰었다",
+                "goToSectionId": "527925b1"
+              },
+              {
+                "value": "튜토리얼을 시작하지 못했다",
+                "goToSectionId": "527925b1"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "itemId": "4b89d9f4",
+      "pageBreakItem": {},
+      "title": "튜토리얼 평가"
+    },
+    {
+      "itemId": "6e8234bd",
+      "title": "튜토리얼은 게임의 기본 규칙을 이해하는 데 도움이 됐다.",
+      "questionItem": {
+        "question": {
+          "questionId": "0a12ae7b",
+          "choiceQuestion": {
+            "type": "RADIO",
+            "options": [
+              {
+                "value": "1점: 전혀 그렇지 않다"
+              },
+              {
+                "value": "2점: 그렇지 않다"
+              },
+              {
+                "value": "3점: 보통이다"
+              },
+              {
+                "value": "4점: 그렇다"
+              },
+              {
+                "value": "5점: 매우 그렇다"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "itemId": "455ca3b4",
+      "title": "튜토리얼의 설명 양은 어떠했나요?",
+      "questionItem": {
+        "question": {
+          "questionId": "20ee460a",
+          "choiceQuestion": {
+            "type": "RADIO",
+            "options": [
+              {
+                "value": "매우 부족했다"
+              },
+              {
+                "value": "조금 부족했다"
+              },
+              {
+                "value": "적당했다"
+              },
+              {
+                "value": "조금 많았다"
+              },
+              {
+                "value": "너무 많았다"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "itemId": "527925b1",
+      "pageBreakItem": {},
+      "title": "튜토리얼 미완료 이유",
+      "description": "튜토리얼을 완료한 분은 ‘해당 없음(튜토리얼 완료)’만 선택해 주세요. 미완료자는 해당하는 이유를 모두 선택해 주세요."
+    },
+    {
+      "itemId": "2bb6d559",
+      "title": "튜토리얼을 완료하지 않은 이유는 무엇인가요? (여러 개 선택 가능, 완료자는 해당 없음 선택)",
+      "questionItem": {
+        "question": {
+          "questionId": "4e727548",
+          "required": true,
+          "choiceQuestion": {
+            "type": "CHECKBOX",
+            "options": [
+              {
+                "value": "게임 규칙을 이미 알고 있다고 생각했다"
+              },
+              {
+                "value": "바로 게임을 시작하고 싶었다"
+              },
+              {
+                "value": "튜토리얼 진행이 느렸다"
+              },
+              {
+                "value": "설명이 너무 길었다"
+              },
+              {
+                "value": "설명을 이해하기 어려웠다"
+              },
+              {
+                "value": "실수로 건너뛰었다"
+              },
+              {
+                "value": "버그 또는 진행 문제가 있었다"
+              },
+              {
+                "value": "해당 없음(튜토리얼 완료)"
+              },
+              {
+                "isOther": true
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "itemId": "17a0beef",
+      "pageBreakItem": {},
+      "title": "핵심 플레이 경험"
+    },
+    {
+      "itemId": "607eb611",
+      "questionGroupItem": {
+        "questions": [
+          {
+            "questionId": "7b6cc022",
+            "required": true,
+            "rowQuestion": {
+              "title": "게임을 플레이하는 것이 즐거웠다."
+            }
+          },
+          {
+            "questionId": "42b83469",
+            "required": true,
+            "rowQuestion": {
+              "title": "게임에 집중할 수 있었다."
+            }
+          },
+          {
+            "questionId": "41aeb242",
+            "required": true,
+            "rowQuestion": {
+              "title": "게임 목표를 쉽게 이해할 수 있었다."
+            }
+          },
+          {
+            "questionId": "180e1554",
+            "required": true,
+            "rowQuestion": {
+              "title": "게임을 원하는 대로 조작할 수 있었다."
+            }
+          },
+          {
+            "questionId": "3fb6f6c0",
+            "required": true,
+            "rowQuestion": {
+              "title": "현재 게임 진행 상황을 쉽게 파악할 수 있었다."
+            }
+          },
+          {
+            "questionId": "41d03023",
+            "required": true,
+            "rowQuestion": {
+              "title": "게임의 도전 수준이 내 실력에 적절했다."
+            }
+          },
+          {
+            "questionId": "0c0fa91a",
+            "required": true,
+            "rowQuestion": {
+              "title": "다양한 유닛 조합과 전략을 시도할 수 있었다."
+            }
+          },
+          {
+            "questionId": "240a123f",
+            "required": true,
+            "rowQuestion": {
+              "title": "플레이하면서 게임에 능숙해지는 느낌을 받았다."
+            }
+          },
+          {
+            "questionId": "5537601a",
+            "required": true,
+            "rowQuestion": {
+              "title": "플레이하면서 성취감을 느꼈다."
+            }
+          }
+        ],
+        "grid": {
+          "columns": {
+            "type": "RADIO",
+            "options": [
+              {
+                "value": "1"
+              },
+              {
+                "value": "2"
+              },
+              {
+                "value": "3"
+              },
+              {
+                "value": "4"
+              },
+              {
+                "value": "5"
+              }
+            ]
+          }
+        }
+      },
+      "title": "다음 항목에 얼마나 동의하시나요? (1: 전혀 그렇지 않다 ~ 5: 매우 그렇다)"
+    },
+    {
+      "itemId": "2a976c49",
+      "pageBreakItem": {},
+      "title": "플레이 결과"
+    },
+    {
+      "itemId": "6a515fda",
+      "title": "마지막으로 플레이한 노말 모드의 결과는 무엇인가요?",
+      "questionItem": {
+        "question": {
+          "questionId": "491e621a",
+          "required": true,
+          "choiceQuestion": {
+            "type": "RADIO",
+            "options": [
+              {
+                "value": "클리어",
+                "goToSectionId": "26b1ac64"
+              },
+              {
+                "value": "패배",
+                "goToAction": "NEXT_SECTION"
+              },
+              {
+                "value": "중도 종료",
+                "goToSectionId": "26b1ac64"
+              },
+              {
+                "value": "아직 플레이 중",
+                "goToSectionId": "26b1ac64"
+              },
+              {
+                "value": "노말 모드를 플레이하지 않음",
+                "goToSectionId": "26b1ac64"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "itemId": "2f2835ea",
+      "pageBreakItem": {},
+      "title": "패배 웨이브 및 원인"
+    },
+    {
+      "itemId": "321f4073",
+      "title": "몇 번째 웨이브에서 패배했나요?",
+      "questionItem": {
+        "question": {
+          "questionId": "7bb2d0e9",
+          "textQuestion": {}
+        }
+      }
+    },
+    {
+      "itemId": "5dde6004",
+      "title": "패배한 원인은 무엇이라고 생각하나요? (여러 개 선택 가능)",
+      "questionItem": {
+        "question": {
+          "questionId": "3c8103da",
+          "required": true,
+          "choiceQuestion": {
+            "type": "CHECKBOX",
+            "options": [
+              {
+                "value": "몬스터 누적 수 초과"
+              },
+              {
+                "value": "보스 처치 실패"
+              },
+              {
+                "value": "골드 부족"
+              },
+              {
+                "value": "원하는 유닛을 뽑지 못함"
+              },
+              {
+                "value": "적절한 유닛 조합을 만들지 못함"
+              },
+              {
+                "value": "업그레이드 부족"
+              },
+              {
+                "value": "도박 티켓 사용 결과"
+              },
+              {
+                "value": "증강 아이템 선택"
+              },
+              {
+                "value": "원인을 모르겠음"
+              },
+              {
+                "value": "버그 또는 오류"
+              },
+              {
+                "isOther": true
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "itemId": "26b1ac64",
+      "pageBreakItem": {},
+      "title": "난이도 및 밸런스"
+    },
+    {
+      "itemId": "01a6d855",
+      "title": "전반적인 게임 난이도는 어떠했나요? (3: 적당함)",
+      "questionItem": {
+        "question": {
+          "questionId": "09a04f4d",
+          "required": true,
+          "scaleQuestion": {
+            "low": 1,
+            "high": 5,
+            "lowLabel": "매우 쉬움",
+            "highLabel": "매우 어려움"
+          }
+        }
+      }
+    },
+    {
+      "itemId": "78ea487d",
+      "questionGroupItem": {
+        "questions": [
+          {
+            "questionId": "11d856e3",
+            "required": true,
+            "rowQuestion": {
+              "title": "일반 몬스터"
+            }
+          },
+          {
+            "questionId": "2a7f02c0",
+            "required": true,
+            "rowQuestion": {
+              "title": "보스"
+            }
+          },
+          {
+            "questionId": "01d6e47b",
+            "required": true,
+            "rowQuestion": {
+              "title": "골드 획득 및 소비"
+            }
+          },
+          {
+            "questionId": "21054246",
+            "required": true,
+            "rowQuestion": {
+              "title": "원하는 유닛 확보"
+            }
+          },
+          {
+            "questionId": "0852d54f",
+            "required": true,
+            "rowQuestion": {
+              "title": "업그레이드에 필요한 자원 확보"
+            }
+          }
+        ],
+        "grid": {
+          "columns": {
+            "type": "RADIO",
+            "options": [
+              {
+                "value": "매우 쉬움"
+              },
+              {
+                "value": "조금 쉬움"
+              },
+              {
+                "value": "적당함"
+              },
+              {
+                "value": "조금 어려움"
+              },
+              {
+                "value": "매우 어려움"
+              },
+              {
+                "value": "경험 없음"
+              }
+            ]
+          }
+        }
+      },
+      "title": "다음 전투 및 자원 요소의 밸런스는 어떠했나요?"
+    },
+    {
+      "itemId": "628abb77",
+      "title": "밸런스 조정이 가장 필요하다고 느낀 요소는 무엇인가요?",
+      "questionItem": {
+        "question": {
+          "questionId": "22878278",
+          "required": true,
+          "choiceQuestion": {
+            "type": "RADIO",
+            "options": [
+              {
+                "value": "일반 몬스터"
+              },
+              {
+                "value": "보스"
+              },
+              {
+                "value": "유닛 등장 확률"
+              },
+              {
+                "value": "유닛 성능"
+              },
+              {
+                "value": "골드 수급"
+              },
+              {
+                "value": "업그레이드 비용"
+              },
+              {
+                "value": "도박 티켓 보상"
+              },
+              {
+                "value": "증강 아이템 성능"
+              },
+              {
+                "value": "웨이브 진행 속도"
+              },
+              {
+                "value": "특별히 없음"
+              },
+              {
+                "isOther": true
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "itemId": "2f6f684b",
+      "pageBreakItem": {},
+      "title": "핵심 게임 시스템 평가"
+    },
+    {
+      "itemId": "272c482f",
+      "questionGroupItem": {
+        "questions": [
+          {
+            "questionId": "1f4d59e9",
+            "required": true,
+            "rowQuestion": {
+              "title": "유닛 뽑기"
+            }
+          },
+          {
+            "questionId": "2fd011ec",
+            "required": true,
+            "rowQuestion": {
+              "title": "유닛 조합"
+            }
+          },
+          {
+            "questionId": "219cd6ba",
+            "required": true,
+            "rowQuestion": {
+              "title": "업그레이드"
+            }
+          },
+          {
+            "questionId": "127c400b",
+            "required": true,
+            "rowQuestion": {
+              "title": "유닛 판매"
+            }
+          },
+          {
+            "questionId": "4b9fefa6",
+            "required": true,
+            "rowQuestion": {
+              "title": "도박 티켓"
+            }
+          },
+          {
+            "questionId": "5676ba80",
+            "required": true,
+            "rowQuestion": {
+              "title": "증강 아이템"
+            }
+          }
+        ],
+        "grid": {
+          "columns": {
+            "type": "RADIO",
+            "options": [
+              {
+                "value": "1"
+              },
+              {
+                "value": "2"
+              },
+              {
+                "value": "3"
+              },
+              {
+                "value": "4"
+              },
+              {
+                "value": "5"
+              },
+              {
+                "value": "미사용"
+              }
+            ]
+          }
+        }
+      },
+      "title": "다음 기능에 얼마나 만족하셨나요? (1: 매우 불만족 ~ 5: 매우 만족)"
+    },
+    {
+      "itemId": "7fd55d2a",
+      "title": "가장 재미있었던 게임 시스템은 무엇인가요?",
+      "questionItem": {
+        "question": {
+          "questionId": "27b48ecf",
+          "required": true,
+          "choiceQuestion": {
+            "type": "RADIO",
+            "options": [
+              {
+                "value": "유닛 뽑기"
+              },
+              {
+                "value": "유닛 조합"
+              },
+              {
+                "value": "업그레이드"
+              },
+              {
+                "value": "유닛 판매"
+              },
+              {
+                "value": "도박 티켓"
+              },
+              {
+                "value": "증강 아이템"
+              },
+              {
+                "value": "특별히 없음"
+              },
+              {
+                "isOther": true
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "itemId": "21512b10",
+      "title": "가장 개선이 필요하다고 생각하는 시스템은 무엇인가요?",
+      "questionItem": {
+        "question": {
+          "questionId": "2d73a35d",
+          "required": true,
+          "choiceQuestion": {
+            "type": "RADIO",
+            "options": [
+              {
+                "value": "유닛 뽑기"
+              },
+              {
+                "value": "유닛 조합"
+              },
+              {
+                "value": "업그레이드"
+              },
+              {
+                "value": "유닛 판매"
+              },
+              {
+                "value": "도박 티켓"
+              },
+              {
+                "value": "증강 아이템"
+              },
+              {
+                "value": "특별히 없음"
+              },
+              {
+                "isOther": true
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "itemId": "5895808e",
+      "title": "해당 시스템의 어떤 점을 개선하면 좋을까요?",
+      "questionItem": {
+        "question": {
+          "questionId": "6193cc0d",
+          "textQuestion": {
+            "paragraph": true
+          }
+        }
+      }
+    },
+    {
+      "itemId": "0de64706",
+      "pageBreakItem": {},
+      "title": "UI 및 조작"
+    },
+    {
+      "itemId": "6f7d547e",
+      "title": "플레이 중 불편하거나 이해하기 어려웠던 부분을 모두 선택해 주세요. ('특별히 불편한 점은 없었다'는 단독으로 선택해 주세요)",
+      "questionItem": {
+        "question": {
+          "questionId": "30d1da75",
+          "required": true,
+          "choiceQuestion": {
+            "type": "CHECKBOX",
+            "options": [
+              {
+                "value": "버튼의 역할을 이해하기 어려웠다"
+              },
+              {
+                "value": "유닛 조합 방법을 이해하기 어려웠다"
+              },
+              {
+                "value": "업그레이드 방법을 이해하기 어려웠다"
+              },
+              {
+                "value": "설정 메뉴를 찾기 어려웠다"
+              },
+              {
+                "value": "ESC 메뉴 사용이 불편했다"
+              },
+              {
+                "value": "실수로 게임을 종료했다"
+              },
+              {
+                "value": "골드 또는 몬스터 수를 확인하기 어려웠다"
+              },
+              {
+                "value": "글씨가 작거나 읽기 어려웠다"
+              },
+              {
+                "value": "패배 조건을 이해하기 어려웠다"
+              },
+              {
+                "value": "조작이 의도대로 되지 않았다"
+              },
+              {
+                "value": "특별히 불편한 점은 없었다"
+              },
+              {
+                "isOther": true
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "itemId": "5aef84b6",
+      "title": "이해하기 어렵거나 불편했던 화면, 버튼, 상황을 구체적으로 적어주세요.",
+      "questionItem": {
+        "question": {
+          "questionId": "7342408b",
+          "textQuestion": {
+            "paragraph": true
+          }
+        }
+      }
+    },
+    {
+      "itemId": "28e5b452",
+      "pageBreakItem": {},
+      "title": "그래픽 및 사운드"
+    },
+    {
+      "itemId": "2e60ccbd",
+      "questionGroupItem": {
+        "questions": [
+          {
+            "questionId": "1b5b0665",
+            "required": true,
+            "rowQuestion": {
+              "title": "캐릭터와 전체적인 그림체"
+            }
+          },
+          {
+            "questionId": "1b200774",
+            "required": true,
+            "rowQuestion": {
+              "title": "배경 음악"
+            }
+          },
+          {
+            "questionId": "766bb945",
+            "required": true,
+            "rowQuestion": {
+              "title": "전투 효과음"
+            }
+          }
+        ],
+        "grid": {
+          "columns": {
+            "type": "RADIO",
+            "options": [
+              {
+                "value": "1"
+              },
+              {
+                "value": "2"
+              },
+              {
+                "value": "3"
+              },
+              {
+                "value": "4"
+              },
+              {
+                "value": "5"
+              },
+              {
+                "value": "미청취 / 해당 없음"
+              }
+            ]
+          }
+        }
+      },
+      "title": "다음 요소에 얼마나 만족하셨나요? (1: 매우 불만족 ~ 5: 매우 만족)"
+    },
+    {
+      "itemId": "2a710be2",
+      "title": "전투 중 화면을 파악하기 어려웠나요?",
+      "questionItem": {
+        "question": {
+          "questionId": "4db17c77",
+          "required": true,
+          "choiceQuestion": {
+            "type": "RADIO",
+            "options": [
+              {
+                "value": "전혀 그렇지 않았다"
+              },
+              {
+                "value": "조금 어려웠다"
+              },
+              {
+                "value": "보통이었다"
+              },
+              {
+                "value": "상당히 어려웠다"
+              },
+              {
+                "value": "매우 어려웠다"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "itemId": "6ee92561",
+      "title": "화면을 파악하기 어려웠거나 시각적으로 불편했던 이유는 무엇인가요? (여러 개 선택 가능)",
+      "questionItem": {
+        "question": {
+          "questionId": "6a0122b3",
+          "choiceQuestion": {
+            "type": "CHECKBOX",
+            "options": [
+              {
+                "value": "유닛 수가 너무 많았다"
+              },
+              {
+                "value": "투사체 수가 너무 많았다"
+              },
+              {
+                "value": "캐릭터 움직임이 너무 컸다"
+              },
+              {
+                "value": "화면이 지나치게 번쩍거렸다"
+              },
+              {
+                "value": "이펙트가 겹쳐 구분하기 어려웠다"
+              },
+              {
+                "value": "배경과 캐릭터를 구분하기 어려웠다"
+              },
+              {
+                "value": "화면 흔들림이 심했다"
+              },
+              {
+                "isOther": true
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "itemId": "5d0fd855",
+      "title": "음악이나 효과음에서 불편했던 부분이 있었나요? (여러 개 선택 가능)",
+      "questionItem": {
+        "question": {
+          "questionId": "234ed741",
+          "choiceQuestion": {
+            "type": "CHECKBOX",
+            "options": [
+              {
+                "value": "같은 소리가 너무 반복됐다"
+              },
+              {
+                "value": "소리가 너무 컸다"
+              },
+              {
+                "value": "게임 분위기와 맞지 않았다"
+              },
+              {
+                "value": "특정 효과음이 불편했다"
+              },
+              {
+                "value": "특별히 불편하지 않았다"
+              },
+              {
+                "value": "소리를 듣지 않았다"
+              },
+              {
+                "isOther": true
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "itemId": "0accc8c3",
+      "pageBreakItem": {},
+      "title": "재플레이 의향 및 이탈"
+    },
+    {
+      "itemId": "54aa26d0",
+      "questionGroupItem": {
+        "questions": [
+          {
+            "questionId": "26cf867b",
+            "required": true,
+            "rowQuestion": {
+              "title": "다시 플레이하면 더 잘할 수 있을 것 같다."
+            }
+          },
+          {
+            "questionId": "4d48fbe4",
+            "required": true,
+            "rowQuestion": {
+              "title": "이 게임을 다시 플레이하고 싶다."
+            }
+          },
+          {
+            "questionId": "15898e59",
+            "required": true,
+            "rowQuestion": {
+              "title": "이 게임을 다른 사람에게 추천하고 싶다."
+            }
+          }
+        ],
+        "grid": {
+          "columns": {
+            "type": "RADIO",
+            "options": [
+              {
+                "value": "1"
+              },
+              {
+                "value": "2"
+              },
+              {
+                "value": "3"
+              },
+              {
+                "value": "4"
+              },
+              {
+                "value": "5"
+              }
+            ]
+          }
+        }
+      },
+      "title": "다음 항목에 얼마나 동의하시나요? (1: 전혀 그렇지 않다 ~ 5: 매우 그렇다) "
+    },
+    {
+      "itemId": "491dec26",
+      "title": "다시 플레이하고 싶거나, 하고 싶지 않은 가장 큰 이유는 무엇인가요?",
+      "questionItem": {
+        "question": {
+          "questionId": "6543715b",
+          "textQuestion": {
+            "paragraph": true
+          }
+        }
+      }
+    },
+    {
+      "itemId": "713aa06b",
+      "title": "오늘 게임 플레이를 종료한 가장 큰 이유는 무엇인가요?",
+      "questionItem": {
+        "question": {
+          "questionId": "02584322",
+          "required": true,
+          "choiceQuestion": {
+            "type": "RADIO",
+            "options": [
+              {
+                "value": "예정된 테스트 시간이 종료돼서"
+              },
+              {
+                "value": "클리어해서"
+              },
+              {
+                "value": "패배해서"
+              },
+              {
+                "value": "시간이 부족해서"
+              },
+              {
+                "value": "난이도가 너무 높아서"
+              },
+              {
+                "value": "난이도가 너무 낮아서"
+              },
+              {
+                "value": "게임이 반복적이거나 지루해서"
+              },
+              {
+                "value": "게임 방법을 이해하기 어려워서"
+              },
+              {
+                "value": "UI나 조작이 불편해서"
+              },
+              {
+                "value": "버그 또는 성능 문제 때문에"
+              },
+              {
+                "value": "아직 플레이 중"
+              },
+              {
+                "isOther": true
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "itemId": "28c1bbb5",
+      "pageBreakItem": {},
+      "title": "자유 의견"
+    },
+    {
+      "itemId": "337ec627",
+      "title": "플레이하면서 가장 재미있었던 순간은 언제였나요?",
+      "questionItem": {
+        "question": {
+          "questionId": "3b0066aa",
+          "textQuestion": {
+            "paragraph": true
+          }
+        }
+      }
+    },
+    {
+      "itemId": "535b031f",
+      "title": "플레이하면서 가장 답답하거나 불편했던 순간은 언제였나요?",
+      "questionItem": {
+        "question": {
+          "questionId": "733bd147",
+          "textQuestion": {
+            "paragraph": true
+          }
+        }
+      }
+    },
+    {
+      "itemId": "4818ab46",
+      "title": "추가되거나 개선되었으면 하는 기능이 있나요?",
+      "questionItem": {
+        "question": {
+          "questionId": "13e7f9c5",
+          "textQuestion": {
+            "paragraph": true
+          }
+        }
+      }
+    },
+    {
+      "itemId": "1bdd14fe",
+      "title": "버그를 발견했다면 발생 상황과 재현 방법을 알려주세요. (예: 15웨이브에서 유닛 합성 버튼을 눌렀는데 합성이 되지 않았습니다.)",
+      "questionItem": {
+        "question": {
+          "questionId": "643d9ac1",
+          "textQuestion": {
+            "paragraph": true
+          }
+        }
+      }
+    },
+    {
+      "itemId": "47e2d924",
+      "title": "테스트 ID와 게임 빌드 버전을 적어주세요. (안내받은 경우에만 입력)",
+      "questionItem": {
+        "question": {
+          "questionId": "027534c6",
+          "textQuestion": {}
+        }
+      }
+    }
+  ],
+  "publishSettings": {
+    "publishState": {
+      "isPublished": true,
+      "isAcceptingResponses": true
+    }
+  }
+}

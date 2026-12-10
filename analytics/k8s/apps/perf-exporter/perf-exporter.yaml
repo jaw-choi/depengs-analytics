@@ -1,0 +1,68 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: perf
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: perf-exporter
+  namespace: perf
+  annotations:
+    eks.amazonaws.com/role-arn: arn:aws:iam::137604529564:role/depengs-perf-exporter
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: perf-exporter
+  namespace: perf
+  labels: {app: perf-exporter}
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: perf-exporter}
+  template:
+    metadata:
+      labels: {app: perf-exporter}
+    spec:
+      serviceAccountName: perf-exporter
+      securityContext: {runAsNonRoot: true, runAsUser: 65534}
+      containers:
+        - name: exporter
+          # 새 버전 배포: 이미지 태그만 바꿔 git push → ArgoCD가 반영
+          image: 137604529564.dkr.ecr.ap-northeast-2.amazonaws.com/depengs-perf-exporter:v1
+          env:
+            - {name: AWS_REGION, value: ap-northeast-2}
+            - {name: ATHENA_WORKGROUP, value: depengs-perf}
+            - {name: WINDOW_HOURS, value: "72"}
+            - {name: REFRESH_SEC, value: "300"}
+          ports:
+            - {name: metrics, containerPort: 9108}
+          readinessProbe:
+            httpGet: {path: /metrics, port: metrics}
+          resources:
+            requests: {cpu: 50m, memory: 96Mi}
+            limits: {memory: 256Mi}
+          securityContext: {allowPrivilegeEscalation: false, readOnlyRootFilesystem: true}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: perf-exporter
+  namespace: perf
+  labels: {app: perf-exporter}
+spec:
+  selector: {app: perf-exporter}
+  ports:
+    - {name: metrics, port: 9108, targetPort: metrics}
+---
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: perf-exporter
+  namespace: perf
+spec:
+  selector:
+    matchLabels: {app: perf-exporter}
+  endpoints:
+    - {port: metrics, interval: 60s}

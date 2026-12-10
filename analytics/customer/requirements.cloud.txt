@@ -1,0 +1,4 @@
+boto3>=1.34,<2
+jsonschema>=4.18,<5
+google-auth[requests]>=2.0,<3
+sqlglot>=25,<31

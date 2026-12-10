@@ -1,0 +1,160 @@
+# ArgoCD 앱 3개: kubectl apply -f analytics/k8s/argocd/apps.yaml
+# monitoring = Prometheus+Grafana(Helm), perf-exporter·perf-dashboards = jaw-choi/depengs-analytics(공개, main)의 analytics/k8s/apps
+# 게임 저장소(Project-GGD)와 배포 설정을 분리: ArgoCD는 이 공개 설정 저장소만 읽는다(인증 불필요)
+---
+{
+  "apiVersion": "argoproj.io/v1alpha1",
+  "kind": "Application",
+  "metadata": {
+    "name": "monitoring",
+    "namespace": "argocd",
+    "annotations": {
+      "argocd.argoproj.io/sync-wave": "0"
+    }
+  },
+  "spec": {
+    "project": "default",
+    "source": {
+      "repoURL": "https://prometheus-community.github.io/helm-charts",
+      "chart": "kube-prometheus-stack",
+      "targetRevision": "*",
+      "helm": {
+        "releaseName": "kps",
+        "valuesObject": {
+          "alertmanager": {
+            "enabled": false
+          },
+          "prometheus": {
+            "prometheusSpec": {
+              "retention": "7d",
+              "serviceMonitorSelectorNilUsesHelmValues": false,
+              "podMonitorSelectorNilUsesHelmValues": false
+            }
+          },
+          "grafana": {
+            "admin": {
+              "existingSecret": "grafana-admin",
+              "userKey": "admin-user",
+              "passwordKey": "admin-password"
+            },
+            "serviceAccount": {
+              "create": true,
+              "name": "grafana",
+              "annotations": {
+                "eks.amazonaws.com/role-arn": "arn:aws:iam::137604529564:role/depengs-perf-grafana"
+              }
+            },
+            "plugins": [
+              "grafana-athena-datasource"
+            ],
+            "additionalDataSources": [
+              {
+                "name": "Athena",
+                "type": "grafana-athena-datasource",
+                "uid": "athena",
+                "editable": false,
+                "jsonData": {
+                  "authType": "default",
+                  "defaultRegion": "ap-northeast-2",
+                  "catalog": "AwsDataCatalog",
+                  "database": "game_analytics",
+                  "workgroup": "depengs-perf"
+                }
+              }
+            ],
+            "sidecar": {
+              "dashboards": {
+                "enabled": true,
+                "label": "grafana_dashboard",
+                "searchNamespace": "ALL"
+              }
+            }
+          }
+        }
+      }
+    },
+    "destination": {
+      "server": "https://kubernetes.default.svc",
+      "namespace": "monitoring"
+    },
+    "syncPolicy": {
+      "automated": {
+        "prune": true,
+        "selfHeal": true
+      },
+      "syncOptions": [
+        "CreateNamespace=true",
+        "ServerSideApply=true"
+      ]
+    }
+  }
+}
+---
+{
+  "apiVersion": "argoproj.io/v1alpha1",
+  "kind": "Application",
+  "metadata": {
+    "name": "perf-exporter",
+    "namespace": "argocd",
+    "annotations": {
+      "argocd.argoproj.io/sync-wave": "1"
+    }
+  },
+  "spec": {
+    "project": "default",
+    "source": {
+      "repoURL": "https://github.com/jaw-choi/depengs-analytics.git",
+      "targetRevision": "main",
+      "path": "analytics/k8s/apps/perf-exporter"
+    },
+    "destination": {
+      "server": "https://kubernetes.default.svc",
+      "namespace": "perf"
+    },
+    "syncPolicy": {
+      "automated": {
+        "prune": true,
+        "selfHeal": true
+      },
+      "syncOptions": [
+        "CreateNamespace=true",
+        "ServerSideApply=true",
+        "SkipDryRunOnMissingResource=true"
+      ]
+    }
+  }
+}
+---
+{
+  "apiVersion": "argoproj.io/v1alpha1",
+  "kind": "Application",
+  "metadata": {
+    "name": "perf-dashboards",
+    "namespace": "argocd",
+    "annotations": {
+      "argocd.argoproj.io/sync-wave": "1"
+    }
+  },
+  "spec": {
+    "project": "default",
+    "source": {
+      "repoURL": "https://github.com/jaw-choi/depengs-analytics.git",
+      "targetRevision": "main",
+      "path": "analytics/k8s/apps/dashboards"
+    },
+    "destination": {
+      "server": "https://kubernetes.default.svc",
+      "namespace": "monitoring"
+    },
+    "syncPolicy": {
+      "automated": {
+        "prune": true,
+        "selfHeal": true
+      },
+      "syncOptions": [
+        "CreateNamespace=true",
+        "ServerSideApply=true"
+      ]
+    }
+  }
+}

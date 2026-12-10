@@ -1,0 +1,8 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {"Effect": "Allow", "Action": "states:StartExecution", "Resource": "arn:aws:states:ap-northeast-2:137604529564:stateMachine:depengs-customer-analysis"},
+    {"Effect": "Allow", "Action": "states:DescribeExecution", "Resource": "arn:aws:states:ap-northeast-2:137604529564:execution:depengs-customer-analysis:*"},
+    {"Effect": "Allow", "Action": "s3:GetObject", "Resource": "arn:aws:s3:::137604529564-ap-northeast-2-depengs-customer-workspace/runs/*/customer_insight.json"}
+  ]
+}

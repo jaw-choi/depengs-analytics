@@ -1,0 +1,270 @@
+{
+  "schema_version": "1.1.0",
+  "report_id": null,
+  "generated_at": null,
+  "game_profile": {
+    "game_id": "penguin_defense",
+    "game_name": "Tower Depengs",
+    "platforms": [
+      "windows"
+    ],
+    "supported_languages": [
+      "ko",
+      "en",
+      "zh-Hans",
+      "zh-Hant",
+      "ja"
+    ],
+    "business_model": null,
+    "price": null,
+    "store_url": null
+  },
+  "analysis_context": {
+    "purpose": "identify_audience_and_marketing_angles",
+    "collection_context": "playtest",
+    "collection_id": null,
+    "period_start": null,
+    "period_end": null,
+    "timezone": "Asia/Seoul",
+    "app_versions": [],
+    "survey_versions": [],
+    "exclude_test_responses": true,
+    "exclude_dev_builds": true
+  },
+  "sources": {
+    "telemetry": {
+      "provider": "aws_athena",
+      "table": "game_analytics.events_live",
+      "status": "not_queried",
+      "collected_through": null
+    },
+    "survey": {
+      "provider": "google_forms",
+      "migration_mode": "copy_then_edit",
+      "deployment_status": "published_verified",
+      "title": "Tower Depengs 플레이 테스트 설문조사",
+      "public_url": "https://docs.google.com/forms/d/e/1FAIpQLScPr-VnX402ySNTppVfd79ps89jm345N25NTn1I-cuCJJbGgg/viewform",
+      "api_form_id": "1uQsudh2tV33hwakdUx5IkbAbGuq4JSe88vQ9tv6riYQ",
+      "source_form_url": "https://docs.google.com/forms/d/e/1FAIpQLSdt_OFjv1Dtiztm8jz4IsEOZtPgbwNs50GryVMrqyu7hhoVTQ/viewform",
+      "survey_version": "depengs-survey-v2.1",
+      "question_map_version": "depengs-survey-v2.1-map-v1",
+      "logical_sections": 9,
+      "content_question_blocks": 32,
+      "metadata_question_blocks": 1,
+      "physical_sections": 13,
+      "question_id_map": {
+        "mapping_file": "analytics/customer/config/survey_v2_map.json"
+      },
+      "existing_response_state": "none_or_test_only"
+    },
+    "steam_profile": {
+      "status": "disabled"
+    }
+  },
+  "response_metadata_fields": {
+    "response_id": null,
+    "created_at": null,
+    "last_submitted_at": null,
+    "survey_version": null,
+    "reported_build_version": null,
+    "verified_build_version": null,
+    "build_version_status": "unverified",
+    "response_class": "unclassified",
+    "participant_code": null
+  },
+  "identity_model": {
+    "installation_key": "installation_id",
+    "session_key": "session_id",
+    "run_key": "run_id",
+    "participant_key": null,
+    "join_status": "unavailable",
+    "unmatched_policy": "aggregate_separately",
+    "build_version_is_identity": false
+  },
+  "coverage": {
+    "events": null,
+    "installations": null,
+    "sessions": null,
+    "verified_participants": null,
+    "runs_started": null,
+    "runs_with_summary": null,
+    "runs_without_summary": null,
+    "survey_responses_received": null,
+    "survey_responses_included": null,
+    "test_responses_excluded": null,
+    "matched_survey_responses": null,
+    "survey_match_rate": null
+  },
+  "common_metrics": {
+    "run_playtime_seconds": {},
+    "run_outcomes": {},
+    "tutorial_progress": {},
+    "language_usage": [],
+    "platform_usage": [],
+    "crashes": {},
+    "participant_retry_rate": null,
+    "retention": null
+  },
+  "game_specific_metrics": {
+    "performance_by_mode": [],
+    "wave_end_distribution": [],
+    "unit_compositions": [],
+    "merge_usage_and_results": {},
+    "upgrade_and_sell_usage": {},
+    "casino_usage_and_results": {},
+    "augment_preferences": [],
+    "item_preferences": [],
+    "economy": {},
+    "speed_usage": {},
+    "input_usage": {}
+  },
+  "player_feedback": {
+    "player_background": {
+      "gaming_days_last_week": [],
+      "defense_experience": [],
+      "self_reported_playtime": [],
+      "self_reported_run_count": []
+    },
+    "tutorial": {
+      "completion_status": [],
+      "noncompletion_reasons": [],
+      "rule_understanding_helpfulness": {},
+      "explanation_amount": []
+    },
+    "core_experience": {
+      "enjoyment": {},
+      "engagement": {},
+      "goal_clarity": {},
+      "control": {},
+      "progress_clarity": {},
+      "challenge_fit": {},
+      "strategic_freedom": {},
+      "mastery": {},
+      "achievement": {}
+    },
+    "results_and_balance": {
+      "last_normal_run_result": [],
+      "reported_defeat_wave": {},
+      "perceived_defeat_reasons": [],
+      "overall_difficulty": {},
+      "balance_by_feature": {
+        "normal_enemies": {},
+        "bosses": {},
+        "gold_acquisition_and_spending": {},
+        "desired_unit_acquisition": {},
+        "upgrade_resource_acquisition": {}
+      },
+      "top_balance_adjustment": []
+    },
+    "game_systems": {
+      "satisfaction": {
+        "unit_draw": {},
+        "unit_merge": {},
+        "unit_upgrade": {},
+        "unit_sell": {},
+        "casino_ticket": {},
+        "augments": {}
+      },
+      "most_fun_system": [],
+      "system_needing_improvement": [],
+      "improvement_comment_themes": []
+    },
+    "ui_and_controls": {
+      "problem_selections": [],
+      "problem_comment_themes": []
+    },
+    "graphics_and_audio": {
+      "satisfaction": {
+        "art": {},
+        "bgm": {},
+        "sfx": {}
+      },
+      "combat_readability_difficulty": {},
+      "visual_discomfort_reasons": [],
+      "audio_discomfort_reasons": []
+    },
+    "replay_and_exit": {
+      "intent": {
+        "improvement_expectation": {},
+        "replay_intent": {},
+        "recommendation_intent": {}
+      },
+      "replay_reason_themes": [],
+      "primary_stop_reason": []
+    },
+    "open_feedback": {
+      "fun_moment_themes": [],
+      "frustration_themes": [],
+      "feature_request_themes": [],
+      "bug_report_themes": []
+    }
+  },
+  "audience_segments": [],
+  "behavior_feedback_comparisons": [],
+  "findings": [],
+  "marketing_hypotheses": [],
+  "evidence_index": [],
+  "processing_rules": {
+    "deduplicate_events_by": "event_id",
+    "run_summary_is_primary": true,
+    "survey_update_policy": "upsert_by_response_id",
+    "survey_identity": [
+      "api_form_id",
+      "response_id"
+    ],
+    "group_by_versions": [
+      "survey_version",
+      "build_version"
+    ],
+    "missing_states": [
+      "not_shown",
+      "unanswered",
+      "not_experienced",
+      "not_applicable",
+      "unknown",
+      "invalid"
+    ],
+    "likert_summary_fields": [
+      "eligible_n",
+      "valid_n",
+      "missing_counts",
+      "distribution",
+      "mean",
+      "median",
+      "low_1_2_rate",
+      "high_4_5_rate"
+    ],
+    "satisfaction_and_agreement_direction": "higher_is_more_positive",
+    "difficulty_direction": "higher_is_harder",
+    "readability_difficulty_direction": "higher_is_more_difficult",
+    "tutorial_branch_policy": "evaluate_only_if_experienced",
+    "defeat_branch_policy": "q11_q12_only_if_q10_defeat",
+    "exclusive_option_policy": "flag_conflicts",
+    "preserve_raw_answers": true,
+    "require_metric_denominators": true,
+    "require_evidence_for_findings": true,
+    "separate_intent_and_behavior": true,
+    "exclude_test_responses_by_explicit_marker": true
+  },
+  "data_gaps": {
+    "participant_code": "not_in_current_revision",
+    "acquisition_source": "not_collected",
+    "wishlist_intent": "not_collected",
+    "purchase_intent": "not_collected",
+    "price_acceptance": "not_collected",
+    "actual_conversion": "not_connected",
+    "testimonial_permission": "not_collected"
+  },
+  "limitations": [
+    "설문 버전과 빌드 버전만으로 개인별 플레이 기록을 연결할 수 없음",
+    "기존 설문과 새 설문은 문구·척도가 달라 점수를 그대로 비교할 수 없음",
+    "Q9 핵심 경험 문구와 척도는 이후 버전 비교를 위해 유지해야 함",
+    "Q10은 마지막 노말 판의 자기보고이며 전체 판의 클리어율과 다름",
+    "Q26 추천 의향은 5점 동의 척도이며 NPS 지표가 아님",
+    "테스트 시간 종료·개인 시간 부족을 게임 불만에 따른 이탈로 분류하면 안 됨",
+    "미사용·미경험·미청취를 0점이나 중립 3점으로 변환하면 안 됨",
+    "Q23의 척도 라벨은 간격이 균등하다고 단정하지 말고 분포를 함께 확인해야 함",
+    "종료 요약과 크래시 기록의 누락·지연 가능성을 함께 보고해야 함",
+    "첨부 문서의 예시 참여자 수와 점수는 가상 데이터이므로 분석에서 제외함"
+  ]
+}

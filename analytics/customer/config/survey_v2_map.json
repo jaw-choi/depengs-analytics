@@ -1,0 +1,1449 @@
+{
+  "mapping_version": "depengs-survey-v2.1-map-v1",
+  "survey_version": "depengs-survey-v2.1",
+  "form_id": "1uQsudh2tV33hwakdUx5IkbAbGuq4JSe88vQ9tv6riYQ",
+  "schema_fingerprint": "257d7569293174c53b6d00d4a5babacf80106f9fe6a3a62ceef0d15e2776b305",
+  "question_blocks": 33,
+  "api_question_count": 54,
+  "logical_sections": 9,
+  "physical_sections": 13,
+  "fields": [
+    {
+      "path": "player_feedback.player_background.gaming_days_last_week",
+      "logical_question": 1,
+      "item_id": "401ac9ab",
+      "question_ids": [
+        "181d67af"
+      ],
+      "title": "최근 일주일 동안 며칠 정도 게임을 플레이했나요?",
+      "row_title": null,
+      "required": true,
+      "kind": "single",
+      "options": [
+        "0일",
+        "1~2일",
+        "3~4일",
+        "5~7일"
+      ],
+      "allow_other": false
+    },
+    {
+      "path": "player_feedback.player_background.defense_experience",
+      "logical_question": 2,
+      "item_id": "734cbdbf",
+      "question_ids": [
+        "4ebe1867"
+      ],
+      "title": "디펜스 게임을 얼마나 플레이해 보셨나요?",
+      "row_title": null,
+      "required": true,
+      "kind": "single",
+      "options": [
+        "처음이다",
+        "몇 번 해봤다",
+        "자주 플레이해 왔다"
+      ],
+      "allow_other": false
+    },
+    {
+      "path": "player_feedback.player_background.self_reported_playtime",
+      "logical_question": 3,
+      "item_id": "1ccb23e2",
+      "question_ids": [
+        "3c0fee74"
+      ],
+      "title": "오늘 Tower Depengs를 얼마나 플레이했나요?",
+      "row_title": null,
+      "required": true,
+      "kind": "single",
+      "options": [
+        "10분 미만",
+        "10분 이상 ~ 20분 미만",
+        "20분 이상 ~ 40분 미만",
+        "40분 이상"
+      ],
+      "allow_other": false
+    },
+    {
+      "path": "player_feedback.player_background.self_reported_run_count",
+      "logical_question": 4,
+      "item_id": "21ff789a",
+      "question_ids": [
+        "3c9a84dc"
+      ],
+      "title": "오늘 몇 판을 플레이했나요?",
+      "row_title": null,
+      "required": true,
+      "kind": "single",
+      "options": [
+        "1판",
+        "2~3판",
+        "4~5판",
+        "6판 이상"
+      ],
+      "allow_other": false
+    },
+    {
+      "path": "player_feedback.tutorial.completion_status",
+      "logical_question": 5,
+      "item_id": "03b2e1cc",
+      "question_ids": [
+        "34bd1881"
+      ],
+      "title": "튜토리얼을 완료했나요?",
+      "row_title": null,
+      "required": true,
+      "kind": "single",
+      "options": [
+        "끝까지 완료했다",
+        "중간에 넘겼다",
+        "처음부터 건너뛰었다",
+        "튜토리얼을 시작하지 못했다"
+      ],
+      "allow_other": false
+    },
+    {
+      "path": "player_feedback.tutorial.rule_understanding_helpfulness",
+      "logical_question": 7,
+      "item_id": "6e8234bd",
+      "question_ids": [
+        "0a12ae7b"
+      ],
+      "title": "튜토리얼은 게임의 기본 규칙을 이해하는 데 도움이 됐다.",
+      "row_title": null,
+      "required": false,
+      "kind": "score",
+      "options": [
+        "1점: 전혀 그렇지 않다",
+        "2점: 그렇지 않다",
+        "3점: 보통이다",
+        "4점: 그렇다",
+        "5점: 매우 그렇다"
+      ],
+      "allow_other": false,
+      "score_map": {
+        "1점: 전혀 그렇지 않다": 1,
+        "2점: 그렇지 않다": 2,
+        "3점: 보통이다": 3,
+        "4점: 그렇다": 4,
+        "5점: 매우 그렇다": 5
+      },
+      "direction": "higher_is_more_positive",
+      "not_experienced_values": [],
+      "eligibility": {
+        "question_id": "34bd1881",
+        "known_values": [
+          "끝까지 완료했다",
+          "중간에 넘겼다",
+          "처음부터 건너뛰었다",
+          "튜토리얼을 시작하지 못했다"
+        ],
+        "allowed_values": [
+          "끝까지 완료했다",
+          "중간에 넘겼다"
+        ]
+      }
+    },
+    {
+      "path": "player_feedback.tutorial.explanation_amount",
+      "logical_question": 8,
+      "item_id": "455ca3b4",
+      "question_ids": [
+        "20ee460a"
+      ],
+      "title": "튜토리얼의 설명 양은 어떠했나요?",
+      "row_title": null,
+      "required": false,
+      "kind": "single",
+      "options": [
+        "매우 부족했다",
+        "조금 부족했다",
+        "적당했다",
+        "조금 많았다",
+        "너무 많았다"
+      ],
+      "allow_other": false,
+      "eligibility": {
+        "question_id": "34bd1881",
+        "known_values": [
+          "끝까지 완료했다",
+          "중간에 넘겼다",
+          "처음부터 건너뛰었다",
+          "튜토리얼을 시작하지 못했다"
+        ],
+        "allowed_values": [
+          "끝까지 완료했다",
+          "중간에 넘겼다"
+        ]
+      }
+    },
+    {
+      "path": "player_feedback.tutorial.noncompletion_reasons",
+      "logical_question": 6,
+      "item_id": "2bb6d559",
+      "question_ids": [
+        "4e727548"
+      ],
+      "title": "튜토리얼을 완료하지 않은 이유는 무엇인가요? (여러 개 선택 가능, 완료자는 해당 없음 선택)",
+      "row_title": null,
+      "required": true,
+      "kind": "multi",
+      "options": [
+        "게임 규칙을 이미 알고 있다고 생각했다",
+        "바로 게임을 시작하고 싶었다",
+        "튜토리얼 진행이 느렸다",
+        "설명이 너무 길었다",
+        "설명을 이해하기 어려웠다",
+        "실수로 건너뛰었다",
+        "버그 또는 진행 문제가 있었다",
+        "해당 없음(튜토리얼 완료)"
+      ],
+      "allow_other": true,
+      "eligibility": {
+        "question_id": "34bd1881",
+        "known_values": [
+          "끝까지 완료했다",
+          "중간에 넘겼다",
+          "처음부터 건너뛰었다",
+          "튜토리얼을 시작하지 못했다"
+        ],
+        "allowed_values": [
+          "중간에 넘겼다",
+          "처음부터 건너뛰었다",
+          "튜토리얼을 시작하지 못했다"
+        ]
+      },
+      "not_applicable_values": [
+        "해당 없음(튜토리얼 완료)"
+      ],
+      "exclusive_values": [
+        "해당 없음(튜토리얼 완료)"
+      ],
+      "ineligible_missing_state": "not_applicable"
+    },
+    {
+      "path": "player_feedback.core_experience.enjoyment",
+      "logical_question": 9,
+      "item_id": "607eb611",
+      "question_ids": [
+        "7b6cc022"
+      ],
+      "title": "다음 항목에 얼마나 동의하시나요? (1: 전혀 그렇지 않다 ~ 5: 매우 그렇다)",
+      "row_title": "게임을 플레이하는 것이 즐거웠다.",
+      "required": true,
+      "kind": "score",
+      "options": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5"
+      ],
+      "allow_other": false,
+      "score_map": {
+        "1": 1,
+        "2": 2,
+        "3": 3,
+        "4": 4,
+        "5": 5
+      },
+      "direction": "higher_is_more_positive",
+      "not_experienced_values": []
+    },
+    {
+      "path": "player_feedback.core_experience.engagement",
+      "logical_question": 9,
+      "item_id": "607eb611",
+      "question_ids": [
+        "42b83469"
+      ],
+      "title": "다음 항목에 얼마나 동의하시나요? (1: 전혀 그렇지 않다 ~ 5: 매우 그렇다)",
+      "row_title": "게임에 집중할 수 있었다.",
+      "required": true,
+      "kind": "score",
+      "options": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5"
+      ],
+      "allow_other": false,
+      "score_map": {
+        "1": 1,
+        "2": 2,
+        "3": 3,
+        "4": 4,
+        "5": 5
+      },
+      "direction": "higher_is_more_positive",
+      "not_experienced_values": []
+    },
+    {
+      "path": "player_feedback.core_experience.goal_clarity",
+      "logical_question": 9,
+      "item_id": "607eb611",
+      "question_ids": [
+        "41aeb242"
+      ],
+      "title": "다음 항목에 얼마나 동의하시나요? (1: 전혀 그렇지 않다 ~ 5: 매우 그렇다)",
+      "row_title": "게임 목표를 쉽게 이해할 수 있었다.",
+      "required": true,
+      "kind": "score",
+      "options": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5"
+      ],
+      "allow_other": false,
+      "score_map": {
+        "1": 1,
+        "2": 2,
+        "3": 3,
+        "4": 4,
+        "5": 5
+      },
+      "direction": "higher_is_more_positive",
+      "not_experienced_values": []
+    },
+    {
+      "path": "player_feedback.core_experience.control",
+      "logical_question": 9,
+      "item_id": "607eb611",
+      "question_ids": [
+        "180e1554"
+      ],
+      "title": "다음 항목에 얼마나 동의하시나요? (1: 전혀 그렇지 않다 ~ 5: 매우 그렇다)",
+      "row_title": "게임을 원하는 대로 조작할 수 있었다.",
+      "required": true,
+      "kind": "score",
+      "options": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5"
+      ],
+      "allow_other": false,
+      "score_map": {
+        "1": 1,
+        "2": 2,
+        "3": 3,
+        "4": 4,
+        "5": 5
+      },
+      "direction": "higher_is_more_positive",
+      "not_experienced_values": []
+    },
+    {
+      "path": "player_feedback.core_experience.progress_clarity",
+      "logical_question": 9,
+      "item_id": "607eb611",
+      "question_ids": [
+        "3fb6f6c0"
+      ],
+      "title": "다음 항목에 얼마나 동의하시나요? (1: 전혀 그렇지 않다 ~ 5: 매우 그렇다)",
+      "row_title": "현재 게임 진행 상황을 쉽게 파악할 수 있었다.",
+      "required": true,
+      "kind": "score",
+      "options": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5"
+      ],
+      "allow_other": false,
+      "score_map": {
+        "1": 1,
+        "2": 2,
+        "3": 3,
+        "4": 4,
+        "5": 5
+      },
+      "direction": "higher_is_more_positive",
+      "not_experienced_values": []
+    },
+    {
+      "path": "player_feedback.core_experience.challenge_fit",
+      "logical_question": 9,
+      "item_id": "607eb611",
+      "question_ids": [
+        "41d03023"
+      ],
+      "title": "다음 항목에 얼마나 동의하시나요? (1: 전혀 그렇지 않다 ~ 5: 매우 그렇다)",
+      "row_title": "게임의 도전 수준이 내 실력에 적절했다.",
+      "required": true,
+      "kind": "score",
+      "options": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5"
+      ],
+      "allow_other": false,
+      "score_map": {
+        "1": 1,
+        "2": 2,
+        "3": 3,
+        "4": 4,
+        "5": 5
+      },
+      "direction": "higher_is_more_positive",
+      "not_experienced_values": []
+    },
+    {
+      "path": "player_feedback.core_experience.strategic_freedom",
+      "logical_question": 9,
+      "item_id": "607eb611",
+      "question_ids": [
+        "0c0fa91a"
+      ],
+      "title": "다음 항목에 얼마나 동의하시나요? (1: 전혀 그렇지 않다 ~ 5: 매우 그렇다)",
+      "row_title": "다양한 유닛 조합과 전략을 시도할 수 있었다.",
+      "required": true,
+      "kind": "score",
+      "options": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5"
+      ],
+      "allow_other": false,
+      "score_map": {
+        "1": 1,
+        "2": 2,
+        "3": 3,
+        "4": 4,
+        "5": 5
+      },
+      "direction": "higher_is_more_positive",
+      "not_experienced_values": []
+    },
+    {
+      "path": "player_feedback.core_experience.mastery",
+      "logical_question": 9,
+      "item_id": "607eb611",
+      "question_ids": [
+        "240a123f"
+      ],
+      "title": "다음 항목에 얼마나 동의하시나요? (1: 전혀 그렇지 않다 ~ 5: 매우 그렇다)",
+      "row_title": "플레이하면서 게임에 능숙해지는 느낌을 받았다.",
+      "required": true,
+      "kind": "score",
+      "options": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5"
+      ],
+      "allow_other": false,
+      "score_map": {
+        "1": 1,
+        "2": 2,
+        "3": 3,
+        "4": 4,
+        "5": 5
+      },
+      "direction": "higher_is_more_positive",
+      "not_experienced_values": []
+    },
+    {
+      "path": "player_feedback.core_experience.achievement",
+      "logical_question": 9,
+      "item_id": "607eb611",
+      "question_ids": [
+        "5537601a"
+      ],
+      "title": "다음 항목에 얼마나 동의하시나요? (1: 전혀 그렇지 않다 ~ 5: 매우 그렇다)",
+      "row_title": "플레이하면서 성취감을 느꼈다.",
+      "required": true,
+      "kind": "score",
+      "options": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5"
+      ],
+      "allow_other": false,
+      "score_map": {
+        "1": 1,
+        "2": 2,
+        "3": 3,
+        "4": 4,
+        "5": 5
+      },
+      "direction": "higher_is_more_positive",
+      "not_experienced_values": []
+    },
+    {
+      "path": "player_feedback.results_and_balance.last_normal_run_result",
+      "logical_question": 10,
+      "item_id": "6a515fda",
+      "question_ids": [
+        "491e621a"
+      ],
+      "title": "마지막으로 플레이한 노말 모드의 결과는 무엇인가요?",
+      "row_title": null,
+      "required": true,
+      "kind": "single",
+      "options": [
+        "클리어",
+        "패배",
+        "중도 종료",
+        "아직 플레이 중",
+        "노말 모드를 플레이하지 않음"
+      ],
+      "allow_other": false
+    },
+    {
+      "path": "player_feedback.results_and_balance.reported_defeat_wave",
+      "logical_question": 11,
+      "item_id": "321f4073",
+      "question_ids": [
+        "7bb2d0e9"
+      ],
+      "title": "몇 번째 웨이브에서 패배했나요?",
+      "row_title": null,
+      "required": false,
+      "kind": "integer",
+      "options": [],
+      "allow_other": false,
+      "eligibility": {
+        "question_id": "491e621a",
+        "known_values": [
+          "클리어",
+          "패배",
+          "중도 종료",
+          "아직 플레이 중",
+          "노말 모드를 플레이하지 않음"
+        ],
+        "allowed_values": [
+          "패배"
+        ]
+      }
+    },
+    {
+      "path": "player_feedback.results_and_balance.perceived_defeat_reasons",
+      "logical_question": 12,
+      "item_id": "5dde6004",
+      "question_ids": [
+        "3c8103da"
+      ],
+      "title": "패배한 원인은 무엇이라고 생각하나요? (여러 개 선택 가능)",
+      "row_title": null,
+      "required": true,
+      "kind": "multi",
+      "options": [
+        "몬스터 누적 수 초과",
+        "보스 처치 실패",
+        "골드 부족",
+        "원하는 유닛을 뽑지 못함",
+        "적절한 유닛 조합을 만들지 못함",
+        "업그레이드 부족",
+        "도박 티켓 사용 결과",
+        "증강 아이템 선택",
+        "원인을 모르겠음",
+        "버그 또는 오류"
+      ],
+      "allow_other": true,
+      "eligibility": {
+        "question_id": "491e621a",
+        "known_values": [
+          "클리어",
+          "패배",
+          "중도 종료",
+          "아직 플레이 중",
+          "노말 모드를 플레이하지 않음"
+        ],
+        "allowed_values": [
+          "패배"
+        ]
+      }
+    },
+    {
+      "path": "player_feedback.results_and_balance.overall_difficulty",
+      "logical_question": 13,
+      "item_id": "01a6d855",
+      "question_ids": [
+        "09a04f4d"
+      ],
+      "title": "전반적인 게임 난이도는 어떠했나요? (3: 적당함)",
+      "row_title": null,
+      "required": true,
+      "kind": "score",
+      "options": [],
+      "allow_other": false,
+      "score_map": {
+        "1": 1,
+        "2": 2,
+        "3": 3,
+        "4": 4,
+        "5": 5
+      },
+      "direction": "higher_is_harder",
+      "not_experienced_values": []
+    },
+    {
+      "path": "player_feedback.results_and_balance.balance_by_feature.normal_enemies",
+      "logical_question": 14,
+      "item_id": "78ea487d",
+      "question_ids": [
+        "11d856e3"
+      ],
+      "title": "다음 전투 및 자원 요소의 밸런스는 어떠했나요?",
+      "row_title": "일반 몬스터",
+      "required": true,
+      "kind": "score",
+      "options": [
+        "매우 쉬움",
+        "조금 쉬움",
+        "적당함",
+        "조금 어려움",
+        "매우 어려움",
+        "경험 없음"
+      ],
+      "allow_other": false,
+      "score_map": {
+        "매우 쉬움": 1,
+        "조금 쉬움": 2,
+        "적당함": 3,
+        "조금 어려움": 4,
+        "매우 어려움": 5
+      },
+      "direction": "higher_is_harder",
+      "not_experienced_values": [
+        "경험 없음"
+      ]
+    },
+    {
+      "path": "player_feedback.results_and_balance.balance_by_feature.bosses",
+      "logical_question": 14,
+      "item_id": "78ea487d",
+      "question_ids": [
+        "2a7f02c0"
+      ],
+      "title": "다음 전투 및 자원 요소의 밸런스는 어떠했나요?",
+      "row_title": "보스",
+      "required": true,
+      "kind": "score",
+      "options": [
+        "매우 쉬움",
+        "조금 쉬움",
+        "적당함",
+        "조금 어려움",
+        "매우 어려움",
+        "경험 없음"
+      ],
+      "allow_other": false,
+      "score_map": {
+        "매우 쉬움": 1,
+        "조금 쉬움": 2,
+        "적당함": 3,
+        "조금 어려움": 4,
+        "매우 어려움": 5
+      },
+      "direction": "higher_is_harder",
+      "not_experienced_values": [
+        "경험 없음"
+      ]
+    },
+    {
+      "path": "player_feedback.results_and_balance.balance_by_feature.gold_acquisition_and_spending",
+      "logical_question": 14,
+      "item_id": "78ea487d",
+      "question_ids": [
+        "01d6e47b"
+      ],
+      "title": "다음 전투 및 자원 요소의 밸런스는 어떠했나요?",
+      "row_title": "골드 획득 및 소비",
+      "required": true,
+      "kind": "score",
+      "options": [
+        "매우 쉬움",
+        "조금 쉬움",
+        "적당함",
+        "조금 어려움",
+        "매우 어려움",
+        "경험 없음"
+      ],
+      "allow_other": false,
+      "score_map": {
+        "매우 쉬움": 1,
+        "조금 쉬움": 2,
+        "적당함": 3,
+        "조금 어려움": 4,
+        "매우 어려움": 5
+      },
+      "direction": "higher_is_harder",
+      "not_experienced_values": [
+        "경험 없음"
+      ]
+    },
+    {
+      "path": "player_feedback.results_and_balance.balance_by_feature.desired_unit_acquisition",
+      "logical_question": 14,
+      "item_id": "78ea487d",
+      "question_ids": [
+        "21054246"
+      ],
+      "title": "다음 전투 및 자원 요소의 밸런스는 어떠했나요?",
+      "row_title": "원하는 유닛 확보",
+      "required": true,
+      "kind": "score",
+      "options": [
+        "매우 쉬움",
+        "조금 쉬움",
+        "적당함",
+        "조금 어려움",
+        "매우 어려움",
+        "경험 없음"
+      ],
+      "allow_other": false,
+      "score_map": {
+        "매우 쉬움": 1,
+        "조금 쉬움": 2,
+        "적당함": 3,
+        "조금 어려움": 4,
+        "매우 어려움": 5
+      },
+      "direction": "higher_is_harder",
+      "not_experienced_values": [
+        "경험 없음"
+      ]
+    },
+    {
+      "path": "player_feedback.results_and_balance.balance_by_feature.upgrade_resource_acquisition",
+      "logical_question": 14,
+      "item_id": "78ea487d",
+      "question_ids": [
+        "0852d54f"
+      ],
+      "title": "다음 전투 및 자원 요소의 밸런스는 어떠했나요?",
+      "row_title": "업그레이드에 필요한 자원 확보",
+      "required": true,
+      "kind": "score",
+      "options": [
+        "매우 쉬움",
+        "조금 쉬움",
+        "적당함",
+        "조금 어려움",
+        "매우 어려움",
+        "경험 없음"
+      ],
+      "allow_other": false,
+      "score_map": {
+        "매우 쉬움": 1,
+        "조금 쉬움": 2,
+        "적당함": 3,
+        "조금 어려움": 4,
+        "매우 어려움": 5
+      },
+      "direction": "higher_is_harder",
+      "not_experienced_values": [
+        "경험 없음"
+      ]
+    },
+    {
+      "path": "player_feedback.results_and_balance.top_balance_adjustment",
+      "logical_question": 15,
+      "item_id": "628abb77",
+      "question_ids": [
+        "22878278"
+      ],
+      "title": "밸런스 조정이 가장 필요하다고 느낀 요소는 무엇인가요?",
+      "row_title": null,
+      "required": true,
+      "kind": "single",
+      "options": [
+        "일반 몬스터",
+        "보스",
+        "유닛 등장 확률",
+        "유닛 성능",
+        "골드 수급",
+        "업그레이드 비용",
+        "도박 티켓 보상",
+        "증강 아이템 성능",
+        "웨이브 진행 속도",
+        "특별히 없음"
+      ],
+      "allow_other": true
+    },
+    {
+      "path": "player_feedback.game_systems.satisfaction.unit_draw",
+      "logical_question": 16,
+      "item_id": "272c482f",
+      "question_ids": [
+        "1f4d59e9"
+      ],
+      "title": "다음 기능에 얼마나 만족하셨나요? (1: 매우 불만족 ~ 5: 매우 만족)",
+      "row_title": "유닛 뽑기",
+      "required": true,
+      "kind": "score",
+      "options": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "미사용"
+      ],
+      "allow_other": false,
+      "score_map": {
+        "1": 1,
+        "2": 2,
+        "3": 3,
+        "4": 4,
+        "5": 5
+      },
+      "direction": "higher_is_more_positive",
+      "not_experienced_values": [
+        "미사용"
+      ]
+    },
+    {
+      "path": "player_feedback.game_systems.satisfaction.unit_merge",
+      "logical_question": 16,
+      "item_id": "272c482f",
+      "question_ids": [
+        "2fd011ec"
+      ],
+      "title": "다음 기능에 얼마나 만족하셨나요? (1: 매우 불만족 ~ 5: 매우 만족)",
+      "row_title": "유닛 조합",
+      "required": true,
+      "kind": "score",
+      "options": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "미사용"
+      ],
+      "allow_other": false,
+      "score_map": {
+        "1": 1,
+        "2": 2,
+        "3": 3,
+        "4": 4,
+        "5": 5
+      },
+      "direction": "higher_is_more_positive",
+      "not_experienced_values": [
+        "미사용"
+      ]
+    },
+    {
+      "path": "player_feedback.game_systems.satisfaction.unit_upgrade",
+      "logical_question": 16,
+      "item_id": "272c482f",
+      "question_ids": [
+        "219cd6ba"
+      ],
+      "title": "다음 기능에 얼마나 만족하셨나요? (1: 매우 불만족 ~ 5: 매우 만족)",
+      "row_title": "업그레이드",
+      "required": true,
+      "kind": "score",
+      "options": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "미사용"
+      ],
+      "allow_other": false,
+      "score_map": {
+        "1": 1,
+        "2": 2,
+        "3": 3,
+        "4": 4,
+        "5": 5
+      },
+      "direction": "higher_is_more_positive",
+      "not_experienced_values": [
+        "미사용"
+      ]
+    },
+    {
+      "path": "player_feedback.game_systems.satisfaction.unit_sell",
+      "logical_question": 16,
+      "item_id": "272c482f",
+      "question_ids": [
+        "127c400b"
+      ],
+      "title": "다음 기능에 얼마나 만족하셨나요? (1: 매우 불만족 ~ 5: 매우 만족)",
+      "row_title": "유닛 판매",
+      "required": true,
+      "kind": "score",
+      "options": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "미사용"
+      ],
+      "allow_other": false,
+      "score_map": {
+        "1": 1,
+        "2": 2,
+        "3": 3,
+        "4": 4,
+        "5": 5
+      },
+      "direction": "higher_is_more_positive",
+      "not_experienced_values": [
+        "미사용"
+      ]
+    },
+    {
+      "path": "player_feedback.game_systems.satisfaction.casino_ticket",
+      "logical_question": 16,
+      "item_id": "272c482f",
+      "question_ids": [
+        "4b9fefa6"
+      ],
+      "title": "다음 기능에 얼마나 만족하셨나요? (1: 매우 불만족 ~ 5: 매우 만족)",
+      "row_title": "도박 티켓",
+      "required": true,
+      "kind": "score",
+      "options": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "미사용"
+      ],
+      "allow_other": false,
+      "score_map": {
+        "1": 1,
+        "2": 2,
+        "3": 3,
+        "4": 4,
+        "5": 5
+      },
+      "direction": "higher_is_more_positive",
+      "not_experienced_values": [
+        "미사용"
+      ]
+    },
+    {
+      "path": "player_feedback.game_systems.satisfaction.augments",
+      "logical_question": 16,
+      "item_id": "272c482f",
+      "question_ids": [
+        "5676ba80"
+      ],
+      "title": "다음 기능에 얼마나 만족하셨나요? (1: 매우 불만족 ~ 5: 매우 만족)",
+      "row_title": "증강 아이템",
+      "required": true,
+      "kind": "score",
+      "options": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "미사용"
+      ],
+      "allow_other": false,
+      "score_map": {
+        "1": 1,
+        "2": 2,
+        "3": 3,
+        "4": 4,
+        "5": 5
+      },
+      "direction": "higher_is_more_positive",
+      "not_experienced_values": [
+        "미사용"
+      ]
+    },
+    {
+      "path": "player_feedback.game_systems.most_fun_system",
+      "logical_question": 17,
+      "item_id": "7fd55d2a",
+      "question_ids": [
+        "27b48ecf"
+      ],
+      "title": "가장 재미있었던 게임 시스템은 무엇인가요?",
+      "row_title": null,
+      "required": true,
+      "kind": "single",
+      "options": [
+        "유닛 뽑기",
+        "유닛 조합",
+        "업그레이드",
+        "유닛 판매",
+        "도박 티켓",
+        "증강 아이템",
+        "특별히 없음"
+      ],
+      "allow_other": true
+    },
+    {
+      "path": "player_feedback.game_systems.system_needing_improvement",
+      "logical_question": 18,
+      "item_id": "21512b10",
+      "question_ids": [
+        "2d73a35d"
+      ],
+      "title": "가장 개선이 필요하다고 생각하는 시스템은 무엇인가요?",
+      "row_title": null,
+      "required": true,
+      "kind": "single",
+      "options": [
+        "유닛 뽑기",
+        "유닛 조합",
+        "업그레이드",
+        "유닛 판매",
+        "도박 티켓",
+        "증강 아이템",
+        "특별히 없음"
+      ],
+      "allow_other": true
+    },
+    {
+      "path": "player_feedback.game_systems.improvement_comment_themes",
+      "logical_question": 19,
+      "item_id": "5895808e",
+      "question_ids": [
+        "6193cc0d"
+      ],
+      "title": "해당 시스템의 어떤 점을 개선하면 좋을까요?",
+      "row_title": null,
+      "required": false,
+      "kind": "text",
+      "options": [],
+      "allow_other": false
+    },
+    {
+      "path": "player_feedback.ui_and_controls.problem_selections",
+      "logical_question": 20,
+      "item_id": "6f7d547e",
+      "question_ids": [
+        "30d1da75"
+      ],
+      "title": "플레이 중 불편하거나 이해하기 어려웠던 부분을 모두 선택해 주세요. ('특별히 불편한 점은 없었다'는 단독으로 선택해 주세요)",
+      "row_title": null,
+      "required": true,
+      "kind": "multi",
+      "options": [
+        "버튼의 역할을 이해하기 어려웠다",
+        "유닛 조합 방법을 이해하기 어려웠다",
+        "업그레이드 방법을 이해하기 어려웠다",
+        "설정 메뉴를 찾기 어려웠다",
+        "ESC 메뉴 사용이 불편했다",
+        "실수로 게임을 종료했다",
+        "골드 또는 몬스터 수를 확인하기 어려웠다",
+        "글씨가 작거나 읽기 어려웠다",
+        "패배 조건을 이해하기 어려웠다",
+        "조작이 의도대로 되지 않았다",
+        "특별히 불편한 점은 없었다"
+      ],
+      "allow_other": true,
+      "exclusive_values": [
+        "특별히 불편한 점은 없었다"
+      ]
+    },
+    {
+      "path": "player_feedback.ui_and_controls.problem_comment_themes",
+      "logical_question": 21,
+      "item_id": "5aef84b6",
+      "question_ids": [
+        "7342408b"
+      ],
+      "title": "이해하기 어렵거나 불편했던 화면, 버튼, 상황을 구체적으로 적어주세요.",
+      "row_title": null,
+      "required": false,
+      "kind": "text",
+      "options": [],
+      "allow_other": false
+    },
+    {
+      "path": "player_feedback.graphics_and_audio.satisfaction.art",
+      "logical_question": 22,
+      "item_id": "2e60ccbd",
+      "question_ids": [
+        "1b5b0665"
+      ],
+      "title": "다음 요소에 얼마나 만족하셨나요? (1: 매우 불만족 ~ 5: 매우 만족)",
+      "row_title": "캐릭터와 전체적인 그림체",
+      "required": true,
+      "kind": "score",
+      "options": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "미청취 / 해당 없음"
+      ],
+      "allow_other": false,
+      "score_map": {
+        "1": 1,
+        "2": 2,
+        "3": 3,
+        "4": 4,
+        "5": 5
+      },
+      "direction": "higher_is_more_positive",
+      "not_experienced_values": [
+        "미청취 / 해당 없음"
+      ]
+    },
+    {
+      "path": "player_feedback.graphics_and_audio.satisfaction.bgm",
+      "logical_question": 22,
+      "item_id": "2e60ccbd",
+      "question_ids": [
+        "1b200774"
+      ],
+      "title": "다음 요소에 얼마나 만족하셨나요? (1: 매우 불만족 ~ 5: 매우 만족)",
+      "row_title": "배경 음악",
+      "required": true,
+      "kind": "score",
+      "options": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "미청취 / 해당 없음"
+      ],
+      "allow_other": false,
+      "score_map": {
+        "1": 1,
+        "2": 2,
+        "3": 3,
+        "4": 4,
+        "5": 5
+      },
+      "direction": "higher_is_more_positive",
+      "not_experienced_values": [
+        "미청취 / 해당 없음"
+      ]
+    },
+    {
+      "path": "player_feedback.graphics_and_audio.satisfaction.sfx",
+      "logical_question": 22,
+      "item_id": "2e60ccbd",
+      "question_ids": [
+        "766bb945"
+      ],
+      "title": "다음 요소에 얼마나 만족하셨나요? (1: 매우 불만족 ~ 5: 매우 만족)",
+      "row_title": "전투 효과음",
+      "required": true,
+      "kind": "score",
+      "options": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "미청취 / 해당 없음"
+      ],
+      "allow_other": false,
+      "score_map": {
+        "1": 1,
+        "2": 2,
+        "3": 3,
+        "4": 4,
+        "5": 5
+      },
+      "direction": "higher_is_more_positive",
+      "not_experienced_values": [
+        "미청취 / 해당 없음"
+      ]
+    },
+    {
+      "path": "player_feedback.graphics_and_audio.combat_readability_difficulty",
+      "logical_question": 23,
+      "item_id": "2a710be2",
+      "question_ids": [
+        "4db17c77"
+      ],
+      "title": "전투 중 화면을 파악하기 어려웠나요?",
+      "row_title": null,
+      "required": true,
+      "kind": "score",
+      "options": [
+        "전혀 그렇지 않았다",
+        "조금 어려웠다",
+        "보통이었다",
+        "상당히 어려웠다",
+        "매우 어려웠다"
+      ],
+      "allow_other": false,
+      "score_map": {
+        "전혀 그렇지 않았다": 1,
+        "조금 어려웠다": 2,
+        "보통이었다": 3,
+        "상당히 어려웠다": 4,
+        "매우 어려웠다": 5
+      },
+      "direction": "higher_is_more_difficult",
+      "not_experienced_values": []
+    },
+    {
+      "path": "player_feedback.graphics_and_audio.visual_discomfort_reasons",
+      "logical_question": 24,
+      "item_id": "6ee92561",
+      "question_ids": [
+        "6a0122b3"
+      ],
+      "title": "화면을 파악하기 어려웠거나 시각적으로 불편했던 이유는 무엇인가요? (여러 개 선택 가능)",
+      "row_title": null,
+      "required": false,
+      "kind": "multi",
+      "options": [
+        "유닛 수가 너무 많았다",
+        "투사체 수가 너무 많았다",
+        "캐릭터 움직임이 너무 컸다",
+        "화면이 지나치게 번쩍거렸다",
+        "이펙트가 겹쳐 구분하기 어려웠다",
+        "배경과 캐릭터를 구분하기 어려웠다",
+        "화면 흔들림이 심했다"
+      ],
+      "allow_other": true
+    },
+    {
+      "path": "player_feedback.graphics_and_audio.audio_discomfort_reasons",
+      "logical_question": 25,
+      "item_id": "5d0fd855",
+      "question_ids": [
+        "234ed741"
+      ],
+      "title": "음악이나 효과음에서 불편했던 부분이 있었나요? (여러 개 선택 가능)",
+      "row_title": null,
+      "required": false,
+      "kind": "multi",
+      "options": [
+        "같은 소리가 너무 반복됐다",
+        "소리가 너무 컸다",
+        "게임 분위기와 맞지 않았다",
+        "특정 효과음이 불편했다",
+        "특별히 불편하지 않았다",
+        "소리를 듣지 않았다"
+      ],
+      "allow_other": true,
+      "exclusive_values": [
+        "특별히 불편하지 않았다",
+        "소리를 듣지 않았다"
+      ]
+    },
+    {
+      "path": "player_feedback.replay_and_exit.intent.improvement_expectation",
+      "logical_question": 26,
+      "item_id": "54aa26d0",
+      "question_ids": [
+        "26cf867b"
+      ],
+      "title": "다음 항목에 얼마나 동의하시나요? (1: 전혀 그렇지 않다 ~ 5: 매우 그렇다) ",
+      "row_title": "다시 플레이하면 더 잘할 수 있을 것 같다.",
+      "required": true,
+      "kind": "score",
+      "options": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5"
+      ],
+      "allow_other": false,
+      "score_map": {
+        "1": 1,
+        "2": 2,
+        "3": 3,
+        "4": 4,
+        "5": 5
+      },
+      "direction": "higher_is_more_positive",
+      "not_experienced_values": []
+    },
+    {
+      "path": "player_feedback.replay_and_exit.intent.replay_intent",
+      "logical_question": 26,
+      "item_id": "54aa26d0",
+      "question_ids": [
+        "4d48fbe4"
+      ],
+      "title": "다음 항목에 얼마나 동의하시나요? (1: 전혀 그렇지 않다 ~ 5: 매우 그렇다) ",
+      "row_title": "이 게임을 다시 플레이하고 싶다.",
+      "required": true,
+      "kind": "score",
+      "options": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5"
+      ],
+      "allow_other": false,
+      "score_map": {
+        "1": 1,
+        "2": 2,
+        "3": 3,
+        "4": 4,
+        "5": 5
+      },
+      "direction": "higher_is_more_positive",
+      "not_experienced_values": []
+    },
+    {
+      "path": "player_feedback.replay_and_exit.intent.recommendation_intent",
+      "logical_question": 26,
+      "item_id": "54aa26d0",
+      "question_ids": [
+        "15898e59"
+      ],
+      "title": "다음 항목에 얼마나 동의하시나요? (1: 전혀 그렇지 않다 ~ 5: 매우 그렇다) ",
+      "row_title": "이 게임을 다른 사람에게 추천하고 싶다.",
+      "required": true,
+      "kind": "score",
+      "options": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5"
+      ],
+      "allow_other": false,
+      "score_map": {
+        "1": 1,
+        "2": 2,
+        "3": 3,
+        "4": 4,
+        "5": 5
+      },
+      "direction": "higher_is_more_positive",
+      "not_experienced_values": []
+    },
+    {
+      "path": "player_feedback.replay_and_exit.replay_reason_themes",
+      "logical_question": 27,
+      "item_id": "491dec26",
+      "question_ids": [
+        "6543715b"
+      ],
+      "title": "다시 플레이하고 싶거나, 하고 싶지 않은 가장 큰 이유는 무엇인가요?",
+      "row_title": null,
+      "required": false,
+      "kind": "text",
+      "options": [],
+      "allow_other": false
+    },
+    {
+      "path": "player_feedback.replay_and_exit.primary_stop_reason",
+      "logical_question": 28,
+      "item_id": "713aa06b",
+      "question_ids": [
+        "02584322"
+      ],
+      "title": "오늘 게임 플레이를 종료한 가장 큰 이유는 무엇인가요?",
+      "row_title": null,
+      "required": true,
+      "kind": "single",
+      "options": [
+        "예정된 테스트 시간이 종료돼서",
+        "클리어해서",
+        "패배해서",
+        "시간이 부족해서",
+        "난이도가 너무 높아서",
+        "난이도가 너무 낮아서",
+        "게임이 반복적이거나 지루해서",
+        "게임 방법을 이해하기 어려워서",
+        "UI나 조작이 불편해서",
+        "버그 또는 성능 문제 때문에",
+        "아직 플레이 중"
+      ],
+      "allow_other": true
+    },
+    {
+      "path": "player_feedback.open_feedback.fun_moment_themes",
+      "logical_question": 29,
+      "item_id": "337ec627",
+      "question_ids": [
+        "3b0066aa"
+      ],
+      "title": "플레이하면서 가장 재미있었던 순간은 언제였나요?",
+      "row_title": null,
+      "required": false,
+      "kind": "text",
+      "options": [],
+      "allow_other": false
+    },
+    {
+      "path": "player_feedback.open_feedback.frustration_themes",
+      "logical_question": 30,
+      "item_id": "535b031f",
+      "question_ids": [
+        "733bd147"
+      ],
+      "title": "플레이하면서 가장 답답하거나 불편했던 순간은 언제였나요?",
+      "row_title": null,
+      "required": false,
+      "kind": "text",
+      "options": [],
+      "allow_other": false
+    },
+    {
+      "path": "player_feedback.open_feedback.feature_request_themes",
+      "logical_question": 31,
+      "item_id": "4818ab46",
+      "question_ids": [
+        "13e7f9c5"
+      ],
+      "title": "추가되거나 개선되었으면 하는 기능이 있나요?",
+      "row_title": null,
+      "required": false,
+      "kind": "text",
+      "options": [],
+      "allow_other": false
+    },
+    {
+      "path": "player_feedback.open_feedback.bug_report_themes",
+      "logical_question": 32,
+      "item_id": "1bdd14fe",
+      "question_ids": [
+        "643d9ac1"
+      ],
+      "title": "버그를 발견했다면 발생 상황과 재현 방법을 알려주세요. (예: 15웨이브에서 유닛 합성 버튼을 눌렀는데 합성이 되지 않았습니다.)",
+      "row_title": null,
+      "required": false,
+      "kind": "text",
+      "options": [],
+      "allow_other": false
+    },
+    {
+      "path": "metadata.test_id_and_build_raw",
+      "logical_question": null,
+      "item_id": "47e2d924",
+      "question_ids": [
+        "027534c6"
+      ],
+      "title": "테스트 ID와 게임 빌드 버전을 적어주세요. (안내받은 경우에만 입력)",
+      "row_title": null,
+      "required": false,
+      "kind": "text",
+      "options": [],
+      "allow_other": false
+    }
+  ],
+  "limitations": [
+    "응답 수는 고유 참가자 수가 아닙니다.",
+    "설문 버전은 설정값이며 응답자가 기재한 버전이 아닙니다.",
+    "테스트 ID·빌드 통합 입력은 원문 보관하며 자동 식별·분리하지 않습니다.",
+    "미사용·미경험·미청취·해당 없음을 점수 평균에서 제외합니다.",
+    "Q23 점수의 간격이 동일하다고 단정하지 말고 분포도 확인해야 합니다.",
+    "Google Forms API는 섹션 종료 이동 설정을 모두 노출하지 않으므로 경험 대상 조건으로 결측을 분류합니다."
+  ]
+}

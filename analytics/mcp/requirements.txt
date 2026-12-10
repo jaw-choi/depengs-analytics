@@ -1,0 +1,5 @@
+mcp>=2.3,<3
+boto3>=1.34
+sqlglot>=25
+duckdb>=1.0
+pytest>=8

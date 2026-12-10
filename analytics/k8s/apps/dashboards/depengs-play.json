@@ -1,0 +1,343 @@
+{
+  "title": "Depengs 플레이 분석",
+  "uid": "depengs-play",
+  "schemaVersion": 39,
+  "version": 1,
+  "editable": true,
+  "timezone": "Asia/Seoul",
+  "time": {
+    "from": "now-7d",
+    "to": "now"
+  },
+  "refresh": "",
+  "tags": [
+    "depengs"
+  ],
+  "panels": [
+    {
+      "id": 1,
+      "type": "row",
+      "title": "판 결과 (시간 범위는 오른쪽 위에서 선택)",
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 1
+      },
+      "collapsed": false,
+      "panels": []
+    },
+    {
+      "id": 2,
+      "title": "판 결과",
+      "type": "barchart",
+      "gridPos": {
+        "x": 0,
+        "y": 1,
+        "w": 8,
+        "h": 8
+      },
+      "datasource": {
+        "type": "grafana-athena-datasource",
+        "uid": "athena"
+      },
+      "description": "defeat=패배, clear=클리어, quit=그만두기, unfinished=요약 없음(강제 종료 등)",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-athena-datasource",
+            "uid": "athena"
+          },
+          "rawSQL": "WITH e AS (SELECT * FROM game_analytics.events_live\nWHERE game_id = 'penguin_defense' AND $__timeFilter(event_time_utc)\n  AND app_version <> 'test' AND app_version NOT LIKE '%-dev'),\nstarts AS (SELECT run_id, installation_id, app_version, min(event_time_utc) AS t FROM e\n           WHERE event_name = 'run_start' AND run_id IS NOT NULL GROUP BY 1, 2, 3),\nends AS (SELECT run_id, max_by(props, event_time_utc) AS p, max(event_time_utc) AS t_end FROM e\n         WHERE event_name = 'run_summary' AND run_id IS NOT NULL GROUP BY 1),\nr AS (SELECT s.*, x.t_end, coalesce(json_extract_scalar(x.p, '$.result'), 'unfinished') AS result,\n             try_cast(json_extract_scalar(x.p, '$.wave') AS integer) AS wave,\n             try_cast(json_extract_scalar(x.p, '$.play_sec') AS double) AS play_sec\n      FROM starts s LEFT JOIN ends x ON s.run_id = x.run_id),\nquick AS (SELECT r.run_id, r.app_version, count(n.run_id) > 0 AS restarted\n          FROM r LEFT JOIN starts n ON n.installation_id = r.installation_id\n            AND n.t > r.t_end AND n.t <= r.t_end + INTERVAL '5' MINUTE\n          WHERE r.result = 'quit' AND r.play_sec < 60 GROUP BY 1, 2) SELECT result AS \"결과\", count(*) AS \"판\" FROM r GROUP BY 1 ORDER BY 2 DESC",
+          "format": 1,
+          "connectionArgs": {
+            "region": "__default",
+            "catalog": "__default",
+            "database": "__default",
+            "resultReuseEnabled": false
+          }
+        }
+      ],
+      "options": {
+        "orientation": "auto",
+        "showValue": "always",
+        "legend": {
+          "showLegend": false
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 0
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 3,
+      "title": "패배 스테이지 분포",
+      "type": "barchart",
+      "gridPos": {
+        "x": 8,
+        "y": 1,
+        "w": 16,
+        "h": 8
+      },
+      "datasource": {
+        "type": "grafana-athena-datasource",
+        "uid": "athena"
+      },
+      "description": "막대가 높은 스테이지 = 난이도 벽. 10의 배수는 보스",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-athena-datasource",
+            "uid": "athena"
+          },
+          "rawSQL": "WITH e AS (SELECT * FROM game_analytics.events_live\nWHERE game_id = 'penguin_defense' AND $__timeFilter(event_time_utc)\n  AND app_version <> 'test' AND app_version NOT LIKE '%-dev'),\nstarts AS (SELECT run_id, installation_id, app_version, min(event_time_utc) AS t FROM e\n           WHERE event_name = 'run_start' AND run_id IS NOT NULL GROUP BY 1, 2, 3),\nends AS (SELECT run_id, max_by(props, event_time_utc) AS p, max(event_time_utc) AS t_end FROM e\n         WHERE event_name = 'run_summary' AND run_id IS NOT NULL GROUP BY 1),\nr AS (SELECT s.*, x.t_end, coalesce(json_extract_scalar(x.p, '$.result'), 'unfinished') AS result,\n             try_cast(json_extract_scalar(x.p, '$.wave') AS integer) AS wave,\n             try_cast(json_extract_scalar(x.p, '$.play_sec') AS double) AS play_sec\n      FROM starts s LEFT JOIN ends x ON s.run_id = x.run_id),\nquick AS (SELECT r.run_id, r.app_version, count(n.run_id) > 0 AS restarted\n          FROM r LEFT JOIN starts n ON n.installation_id = r.installation_id\n            AND n.t > r.t_end AND n.t <= r.t_end + INTERVAL '5' MINUTE\n          WHERE r.result = 'quit' AND r.play_sec < 60 GROUP BY 1, 2) SELECT CAST(wave AS varchar) AS \"스테이지\", count(*) AS \"패배 판\" FROM r WHERE result = 'defeat' AND wave IS NOT NULL GROUP BY wave ORDER BY wave",
+          "format": 1,
+          "connectionArgs": {
+            "region": "__default",
+            "catalog": "__default",
+            "database": "__default",
+            "resultReuseEnabled": false
+          }
+        }
+      ],
+      "options": {
+        "orientation": "auto",
+        "showValue": "always",
+        "legend": {
+          "showLegend": false
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 0
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 4,
+      "type": "row",
+      "title": "그만두기: 재시작인가 이탈인가",
+      "gridPos": {
+        "x": 0,
+        "y": 9,
+        "w": 24,
+        "h": 1
+      },
+      "collapsed": false,
+      "panels": []
+    },
+    {
+      "id": 5,
+      "title": "1분 안에 그만둔 판",
+      "type": "barchart",
+      "gridPos": {
+        "x": 0,
+        "y": 10,
+        "w": 8,
+        "h": 8
+      },
+      "datasource": {
+        "type": "grafana-athena-datasource",
+        "uid": "athena"
+      },
+      "description": "빠른 종료의 대부분이 재시작이면 '초반 운 리롤' 행동. 재시작 버튼 효과 측정에 사용",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-athena-datasource",
+            "uid": "athena"
+          },
+          "rawSQL": "WITH e AS (SELECT * FROM game_analytics.events_live\nWHERE game_id = 'penguin_defense' AND $__timeFilter(event_time_utc)\n  AND app_version <> 'test' AND app_version NOT LIKE '%-dev'),\nstarts AS (SELECT run_id, installation_id, app_version, min(event_time_utc) AS t FROM e\n           WHERE event_name = 'run_start' AND run_id IS NOT NULL GROUP BY 1, 2, 3),\nends AS (SELECT run_id, max_by(props, event_time_utc) AS p, max(event_time_utc) AS t_end FROM e\n         WHERE event_name = 'run_summary' AND run_id IS NOT NULL GROUP BY 1),\nr AS (SELECT s.*, x.t_end, coalesce(json_extract_scalar(x.p, '$.result'), 'unfinished') AS result,\n             try_cast(json_extract_scalar(x.p, '$.wave') AS integer) AS wave,\n             try_cast(json_extract_scalar(x.p, '$.play_sec') AS double) AS play_sec\n      FROM starts s LEFT JOIN ends x ON s.run_id = x.run_id),\nquick AS (SELECT r.run_id, r.app_version, count(n.run_id) > 0 AS restarted\n          FROM r LEFT JOIN starts n ON n.installation_id = r.installation_id\n            AND n.t > r.t_end AND n.t <= r.t_end + INTERVAL '5' MINUTE\n          WHERE r.result = 'quit' AND r.play_sec < 60 GROUP BY 1, 2) SELECT CASE WHEN restarted THEN '5분 안에 다시 시작(재시작)' ELSE '다시 안 함(이탈 가능)' END AS \"구분\", count(*) AS \"판\" FROM quick GROUP BY 1",
+          "format": 1,
+          "connectionArgs": {
+            "region": "__default",
+            "catalog": "__default",
+            "database": "__default",
+            "resultReuseEnabled": false
+          }
+        }
+      ],
+      "options": {
+        "orientation": "auto",
+        "showValue": "always",
+        "legend": {
+          "showLegend": false
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 0
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 6,
+      "title": "일별 판 수",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 8,
+        "y": 10,
+        "w": 16,
+        "h": 8
+      },
+      "datasource": {
+        "type": "grafana-athena-datasource",
+        "uid": "athena"
+      },
+      "description": "KST 기준 날짜",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-athena-datasource",
+            "uid": "athena"
+          },
+          "rawSQL": "WITH e AS (SELECT * FROM game_analytics.events_live\nWHERE game_id = 'penguin_defense' AND $__timeFilter(event_time_utc)\n  AND app_version <> 'test' AND app_version NOT LIKE '%-dev'),\nstarts AS (SELECT run_id, installation_id, app_version, min(event_time_utc) AS t FROM e\n           WHERE event_name = 'run_start' AND run_id IS NOT NULL GROUP BY 1, 2, 3),\nends AS (SELECT run_id, max_by(props, event_time_utc) AS p, max(event_time_utc) AS t_end FROM e\n         WHERE event_name = 'run_summary' AND run_id IS NOT NULL GROUP BY 1),\nr AS (SELECT s.*, x.t_end, coalesce(json_extract_scalar(x.p, '$.result'), 'unfinished') AS result,\n             try_cast(json_extract_scalar(x.p, '$.wave') AS integer) AS wave,\n             try_cast(json_extract_scalar(x.p, '$.play_sec') AS double) AS play_sec\n      FROM starts s LEFT JOIN ends x ON s.run_id = x.run_id),\nquick AS (SELECT r.run_id, r.app_version, count(n.run_id) > 0 AS restarted\n          FROM r LEFT JOIN starts n ON n.installation_id = r.installation_id\n            AND n.t > r.t_end AND n.t <= r.t_end + INTERVAL '5' MINUTE\n          WHERE r.result = 'quit' AND r.play_sec < 60 GROUP BY 1, 2) SELECT date_trunc('day', t + INTERVAL '9' HOUR) AS time, count(*) AS \"판\", count(DISTINCT installation_id) AS \"PC\" FROM r GROUP BY 1 ORDER BY 1",
+          "format": 0,
+          "connectionArgs": {
+            "region": "__default",
+            "catalog": "__default",
+            "database": "__default",
+            "resultReuseEnabled": false
+          }
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "type": "row",
+      "title": "확률 검증: 체감 vs 실제",
+      "gridPos": {
+        "x": 0,
+        "y": 18,
+        "w": 24,
+        "h": 1
+      },
+      "collapsed": false,
+      "panels": []
+    },
+    {
+      "id": 8,
+      "title": "합성: 기대 대비 실제",
+      "type": "table",
+      "gridPos": {
+        "x": 0,
+        "y": 19,
+        "w": 12,
+        "h": 6
+      },
+      "datasource": {
+        "type": "grafana-athena-datasource",
+        "uid": "athena"
+      },
+      "description": "게임에 설정된 실패 확률로 계산한 기대값과 실제 성공 수 비교",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-athena-datasource",
+            "uid": "athena"
+          },
+          "rawSQL": "SELECT count(*) AS \"시도\",\n  count_if(try_cast(json_extract_scalar(props,'$.result_rank') AS integer) > 0) AS \"성공\",\n  round(sum(1 - f/100), 1) AS \"기대 성공\",\n  round((count_if(try_cast(json_extract_scalar(props,'$.result_rank') AS integer) > 0) - sum(1 - f/100)) / sqrt(sum((1 - f/100) * (f/100))), 2) AS \"z (|z|<2 정상)\"\nFROM (SELECT props, least(greatest(coalesce(try_cast(json_extract_scalar(props,'$.fail_chance') AS double), 0), 0), 100) AS f\n      FROM game_analytics.events_live\nWHERE game_id = 'penguin_defense' AND $__timeFilter(event_time_utc)\n  AND app_version <> 'test' AND app_version NOT LIKE '%-dev' AND event_name = 'merge_result')",
+          "format": 1,
+          "connectionArgs": {
+            "region": "__default",
+            "catalog": "__default",
+            "database": "__default",
+            "resultReuseEnabled": false
+          }
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "title": "카지노: 간격별 기대 대비 실제",
+      "type": "table",
+      "gridPos": {
+        "x": 12,
+        "y": 19,
+        "w": 12,
+        "h": 6
+      },
+      "datasource": {
+        "type": "grafana-athena-datasource",
+        "uid": "athena"
+      },
+      "description": "간격이 좁을수록 설계 승률이 낮음. 좁은 간격 큰 베팅이 손실 원인인지 확인",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-athena-datasource",
+            "uid": "athena"
+          },
+          "rawSQL": "SELECT distance AS \"간격\", count(*) AS \"판\", count_if(win) AS \"승\",\n  round(sum(pw), 1) AS \"기대 승\", round(avg(pw) * 100, 1) AS \"설계 승률 %\",\n  sum(net) AS \"순손익 골드\"\nFROM (SELECT try_cast(json_extract_scalar(props,'$.distance') AS integer) AS distance,\n             json_extract_scalar(props,'$.win') = 'true' AS win,\n             least(greatest(4.0 * (coalesce(try_cast(json_extract_scalar(props,'$.distance') AS double), 1) - 1) / 50, 0), 1) AS pw,\n             coalesce(try_cast(json_extract_scalar(props,'$.net') AS bigint), 0) AS net\n      FROM game_analytics.events_live\nWHERE game_id = 'penguin_defense' AND $__timeFilter(event_time_utc)\n  AND app_version <> 'test' AND app_version NOT LIKE '%-dev' AND event_name = 'casino_result')\nGROUP BY distance ORDER BY distance",
+          "format": 1,
+          "connectionArgs": {
+            "region": "__default",
+            "catalog": "__default",
+            "database": "__default",
+            "resultReuseEnabled": false
+          }
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "type": "row",
+      "title": "버전 비교 (패치 전후)",
+      "gridPos": {
+        "x": 0,
+        "y": 25,
+        "w": 24,
+        "h": 1
+      },
+      "collapsed": false,
+      "panels": []
+    },
+    {
+      "id": 11,
+      "title": "버전별 핵심 지표",
+      "type": "table",
+      "gridPos": {
+        "x": 0,
+        "y": 26,
+        "w": 24,
+        "h": 7
+      },
+      "datasource": {
+        "type": "grafana-athena-datasource",
+        "uid": "athena"
+      },
+      "description": "같은 버전 = 같은 밸런스. 패치 후 버전과 나란히 비교",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-athena-datasource",
+            "uid": "athena"
+          },
+          "rawSQL": "WITH e AS (SELECT * FROM game_analytics.events_live\nWHERE game_id = 'penguin_defense' AND $__timeFilter(event_time_utc)\n  AND app_version <> 'test' AND app_version NOT LIKE '%-dev'),\nstarts AS (SELECT run_id, installation_id, app_version, min(event_time_utc) AS t FROM e\n           WHERE event_name = 'run_start' AND run_id IS NOT NULL GROUP BY 1, 2, 3),\nends AS (SELECT run_id, max_by(props, event_time_utc) AS p, max(event_time_utc) AS t_end FROM e\n         WHERE event_name = 'run_summary' AND run_id IS NOT NULL GROUP BY 1),\nr AS (SELECT s.*, x.t_end, coalesce(json_extract_scalar(x.p, '$.result'), 'unfinished') AS result,\n             try_cast(json_extract_scalar(x.p, '$.wave') AS integer) AS wave,\n             try_cast(json_extract_scalar(x.p, '$.play_sec') AS double) AS play_sec\n      FROM starts s LEFT JOIN ends x ON s.run_id = x.run_id),\nquick AS (SELECT r.run_id, r.app_version, count(n.run_id) > 0 AS restarted\n          FROM r LEFT JOIN starts n ON n.installation_id = r.installation_id\n            AND n.t > r.t_end AND n.t <= r.t_end + INTERVAL '5' MINUTE\n          WHERE r.result = 'quit' AND r.play_sec < 60 GROUP BY 1, 2) SELECT r.app_version AS \"버전\", count(*) AS \"판\", count(DISTINCT installation_id) AS \"PC\",\n  approx_percentile(CASE WHEN result = 'defeat' THEN wave END, 0.5) AS \"패배 스테이지 중앙값\",\n  round(avg(CASE WHEN play_sec >= 0 THEN play_sec END) / 60, 1) AS \"평균 플레이(분)\",\n  count_if(result = 'clear') AS \"클리어\",\n  (SELECT count_if(q.restarted) FROM quick q WHERE q.app_version = r.app_version) AS \"빠른 재시작\",\n  (SELECT count(*) FROM quick q WHERE q.app_version = r.app_version) AS \"빠른 종료\"\nFROM r GROUP BY r.app_version ORDER BY r.app_version DESC",
+          "format": 1,
+          "connectionArgs": {
+            "region": "__default",
+            "catalog": "__default",
+            "database": "__default",
+            "resultReuseEnabled": false
+          }
+        }
+      ]
+    }
+  ],
+  "templating": {
+    "list": []
+  }
+}

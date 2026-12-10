@@ -1,0 +1,30 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "ProfileObjects",
+      "Effect": "Allow",
+      "Action": ["s3:PutObject", "s3:DeleteObject"],
+      "Resource": "arn:aws:s3:::game-analytics-export-137604529564/steam_profile/*"
+    },
+    {
+      "Sid": "ListOwnPrefixOnly",
+      "Effect": "Allow",
+      "Action": "s3:ListBucket",
+      "Resource": "arn:aws:s3:::game-analytics-export-137604529564",
+      "Condition": { "StringLike": { "s3:prefix": "steam_profile/*" } }
+    },
+    {
+      "Sid": "ReadSteamSecret",
+      "Effect": "Allow",
+      "Action": "secretsmanager:GetSecretValue",
+      "Resource": "arn:aws:secretsmanager:ap-northeast-2:137604529564:secret:ggd/steam-profile-*"
+    },
+    {
+      "Sid": "Logs",
+      "Effect": "Allow",
+      "Action": ["logs:CreateLogGroup", "logs:CreateLogStream", "logs:PutLogEvents"],
+      "Resource": "arn:aws:logs:ap-northeast-2:137604529564:log-group:/aws/lambda/steam-profile-link:*"
+    }
+  ]
+}

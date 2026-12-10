@@ -1,0 +1,10 @@
+{
+  "Rules": [
+    {
+      "ID": "steam-profile-expire-180d",
+      "Filter": { "Prefix": "steam_profile/" },
+      "Status": "Enabled",
+      "Expiration": { "Days": 180 }
+    }
+  ]
+}

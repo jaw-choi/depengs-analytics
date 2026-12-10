@@ -1,0 +1,992 @@
+{
+  "AWSTemplateFormatVersion": "2010-09-09",
+  "Description": "Depengs Customer Agent: serverless Athena, Forms, Bedrock and validated S3 handoff. No EKS.",
+  "Parameters": {
+    "ImageUri": {
+      "Type": "String",
+      "Default": ""
+    },
+    "ModelId": {
+      "Type": "String",
+      "Default": "apac.amazon.nova-lite-v1:0"
+    },
+    "FoundationModelId": {
+      "Type": "String",
+      "Default": "amazon.nova-lite-v1:0"
+    },
+    "ScheduleState": {
+      "Type": "String",
+      "Default": "ENABLED",
+      "AllowedValues": [
+        "ENABLED",
+        "DISABLED"
+      ]
+    },
+    "ScheduleStartDate": {
+      "Type": "String",
+      "Default": "2026-12-09",
+      "AllowedPattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    }
+  },
+  "Conditions": {
+    "HaveImage": {
+      "Fn::Not": [
+        {
+          "Fn::Equals": [
+            {
+              "Ref": "ImageUri"
+            },
+            ""
+          ]
+        }
+      ]
+    }
+  },
+  "Resources": {
+    "Repository": {
+      "Type": "AWS::ECR::Repository",
+      "Properties": {
+        "RepositoryName": "depengs-customer-worker",
+        "ImageTagMutability": "IMMUTABLE",
+        "ImageScanningConfiguration": {
+          "ScanOnPush": true
+        }
+      }
+    },
+    "Workspace": {
+      "Type": "AWS::S3::Bucket",
+      "DeletionPolicy": "Retain",
+      "UpdateReplacePolicy": "Retain",
+      "Properties": {
+        "BucketName": {
+          "Fn::Sub": "${AWS::AccountId}-${AWS::Region}-depengs-customer-workspace"
+        },
+        "PublicAccessBlockConfiguration": {
+          "BlockPublicAcls": true,
+          "BlockPublicPolicy": true,
+          "IgnorePublicAcls": true,
+          "RestrictPublicBuckets": true
+        },
+        "BucketEncryption": {
+          "ServerSideEncryptionConfiguration": [
+            {
+              "ServerSideEncryptionByDefault": {
+                "SSEAlgorithm": "AES256"
+              }
+            }
+          ]
+        },
+        "OwnershipControls": {
+          "Rules": [
+            {
+              "ObjectOwnership": "BucketOwnerEnforced"
+            }
+          ]
+        },
+        "LifecycleConfiguration": {
+          "Rules": [
+            {
+              "Id": "expire-run-inputs",
+              "Prefix": "runs/",
+              "Status": "Enabled",
+              "ExpirationInDays": 90
+            },
+            {
+              "Id": "expire-query-results",
+              "Prefix": "athena-results/",
+              "Status": "Enabled",
+              "ExpirationInDays": 14
+            }
+          ]
+        }
+      }
+    },
+    "GoogleSecret": {
+      "Type": "AWS::SecretsManager::Secret",
+      "DeletionPolicy": "Retain",
+      "Properties": {
+        "Name": "depengs/customer/google-forms-read-token",
+        "Description": "Forms read-only refresh credentials; seeded separately, never in template or image"
+      }
+    },
+    "DiscordSecret": {
+      "Type": "AWS::SecretsManager::Secret",
+      "DeletionPolicy": "Retain",
+      "Properties": {
+        "Name": "depengs/dev/discord-webhook",
+        "Description": "Dev agent Discord webhook URL; put the real value with put-secret-value, never in template or Git"
+      }
+    },
+    "LockTable": {
+      "Type": "AWS::DynamoDB::Table",
+      "Properties": {
+        "BillingMode": "PAY_PER_REQUEST",
+        "AttributeDefinitions": [
+          {
+            "AttributeName": "lock_id",
+            "AttributeType": "S"
+          }
+        ],
+        "KeySchema": [
+          {
+            "AttributeName": "lock_id",
+            "KeyType": "HASH"
+          }
+        ],
+        "TimeToLiveSpecification": {
+          "AttributeName": "expires_at",
+          "Enabled": true
+        }
+      }
+    },
+    "Workgroup": {
+      "Type": "AWS::Athena::WorkGroup",
+      "Properties": {
+        "Name": "depengs-customer-readonly",
+        "State": "ENABLED",
+        "WorkGroupConfiguration": {
+          "EnforceWorkGroupConfiguration": true,
+          "BytesScannedCutoffPerQuery": 1073741824,
+          "PublishCloudWatchMetricsEnabled": true,
+          "ResultConfiguration": {
+            "OutputLocation": {
+              "Fn::Sub": "s3://${Workspace}/athena-results/"
+            },
+            "EncryptionConfiguration": {
+              "EncryptionOption": "SSE_S3"
+            }
+          }
+        }
+      }
+    },
+    "WorkerLog": {
+      "Type": "AWS::Logs::LogGroup",
+      "Properties": {
+        "LogGroupName": "/aws/lambda/depengs-customer-worker",
+        "RetentionInDays": 7
+      }
+    },
+    "WorkerRole": {
+      "Type": "AWS::IAM::Role",
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Version": "2012-10-17",
+          "Statement": [
+            {
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "lambda.amazonaws.com"
+              },
+              "Action": "sts:AssumeRole"
+            }
+          ]
+        },
+        "Policies": [
+          {
+            "PolicyName": "customer-scoped",
+            "PolicyDocument": {
+              "Version": "2012-10-17",
+              "Statement": [
+                {
+                  "Effect": "Allow",
+                  "Action": [
+                    "logs:CreateLogStream",
+                    "logs:PutLogEvents"
+                  ],
+                  "Resource": [
+                    {
+                      "Fn::Sub": "${WorkerLog.Arn}:*"
+                    }
+                  ]
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": [
+                    "s3:GetObject",
+                    "s3:PutObject"
+                  ],
+                  "Resource": [
+                    {
+                      "Fn::Sub": "${Workspace.Arn}/*"
+                    },
+                    "arn:aws:s3:::depengs-gamepulse-analysis-021151941081/customer/*"
+                  ]
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": [
+                    "s3:ListBucket",
+                    "s3:GetBucketLocation"
+                  ],
+                  "Resource": [
+                    {
+                      "Fn::GetAtt": [
+                        "Workspace",
+                        "Arn"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": [
+                    "secretsmanager:GetSecretValue"
+                  ],
+                  "Resource": [
+                    {
+                      "Ref": "GoogleSecret"
+                    },
+                    {
+                      "Ref": "DiscordSecret"
+                    }
+                  ]
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": [
+                    "dynamodb:PutItem",
+                    "dynamodb:DeleteItem"
+                  ],
+                  "Resource": [
+                    {
+                      "Fn::GetAtt": [
+                        "LockTable",
+                        "Arn"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": [
+                    "athena:StartQueryExecution",
+                    "athena:GetQueryExecution",
+                    "athena:GetQueryResults"
+                  ],
+                  "Resource": [
+                    {
+                      "Fn::Sub": "arn:aws:athena:${AWS::Region}:${AWS::AccountId}:workgroup/${Workgroup}"
+                    }
+                  ]
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": [
+                    "bedrock:InvokeModel"
+                  ],
+                  "Resource": [
+                    {
+                      "Fn::Sub": "arn:aws:bedrock:${AWS::Region}:${AWS::AccountId}:inference-profile/${ModelId}"
+                    },
+                    {
+                      "Fn::Sub": "arn:aws:bedrock:*::foundation-model/${FoundationModelId}"
+                    }
+                  ]
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": [
+                    "s3:GetBucketLocation"
+                  ],
+                  "Resource": [
+                    "arn:aws:s3:::game-analytics-export-137604529564"
+                  ]
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": [
+                    "s3:GetObject"
+                  ],
+                  "Resource": [
+                    "arn:aws:s3:::game-analytics-export-137604529564/events/*"
+                  ]
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": [
+                    "s3:ListBucket"
+                  ],
+                  "Resource": [
+                    "arn:aws:s3:::game-analytics-export-137604529564"
+                  ],
+                  "Condition": {
+                    "StringLike": {
+                      "s3:prefix": [
+                        "events/",
+                        "events/*"
+                      ]
+                    }
+                  }
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": [
+                    "glue:GetDatabase",
+                    "glue:GetTable",
+                    "glue:GetPartitions"
+                  ],
+                  "Resource": [
+                    {
+                      "Fn::Sub": "arn:aws:glue:${AWS::Region}:${AWS::AccountId}:catalog"
+                    },
+                    {
+                      "Fn::Sub": "arn:aws:glue:${AWS::Region}:${AWS::AccountId}:database/game_analytics"
+                    },
+                    {
+                      "Fn::Sub": "arn:aws:glue:${AWS::Region}:${AWS::AccountId}:table/game_analytics/events_live"
+                    },
+                    {
+                      "Fn::Sub": "arn:aws:glue:${AWS::Region}:${AWS::AccountId}:table/game_analytics/events_stream"
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "Worker": {
+      "Type": "AWS::Lambda::Function",
+      "Condition": "HaveImage",
+      "DependsOn": [
+        "WorkerLog"
+      ],
+      "Properties": {
+        "FunctionName": "depengs-customer-worker",
+        "PackageType": "Image",
+        "Code": {
+          "ImageUri": {
+            "Ref": "ImageUri"
+          }
+        },
+        "Role": {
+          "Fn::GetAtt": [
+            "WorkerRole",
+            "Arn"
+          ]
+        },
+        "MemorySize": 1024,
+        "Timeout": 300,
+        "Architectures": [
+          "x86_64"
+        ],
+        "Environment": {
+          "Variables": {
+            "WORKSPACE_BUCKET": {
+              "Ref": "Workspace"
+            },
+            "GOOGLE_SECRET_ARN": {
+              "Ref": "GoogleSecret"
+            },
+            "LOCK_TABLE": {
+              "Ref": "LockTable"
+            },
+            "ATHENA_WORKGROUP": {
+              "Ref": "Workgroup"
+            },
+            "BEDROCK_MODEL_ID": {
+              "Ref": "ModelId"
+            },
+            "DISCORD_SECRET_ARN": {
+              "Ref": "DiscordSecret"
+            }
+          }
+        }
+      }
+    },
+    "WorkflowRole": {
+      "Type": "AWS::IAM::Role",
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Version": "2012-10-17",
+          "Statement": [
+            {
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "states.amazonaws.com"
+              },
+              "Action": "sts:AssumeRole"
+            }
+          ]
+        },
+        "Policies": [
+          {
+            "PolicyName": "customer-scoped",
+            "PolicyDocument": {
+              "Version": "2012-10-17",
+              "Statement": [
+                {
+                  "Effect": "Allow",
+                  "Action": [
+                    "lambda:InvokeFunction"
+                  ],
+                  "Resource": [
+                    {
+                      "Fn::Sub": "arn:aws:lambda:${AWS::Region}:${AWS::AccountId}:function:depengs-customer-worker"
+                    }
+                  ]
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": [
+                    "athena:StartQueryExecution",
+                    "athena:GetQueryExecution",
+                    "athena:GetQueryResults",
+                    "athena:StopQueryExecution"
+                  ],
+                  "Resource": [
+                    {
+                      "Fn::Sub": "arn:aws:athena:${AWS::Region}:${AWS::AccountId}:workgroup/${Workgroup}"
+                    }
+                  ]
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": [
+                    "s3:GetObject",
+                    "s3:PutObject"
+                  ],
+                  "Resource": [
+                    {
+                      "Fn::Sub": "${Workspace.Arn}/athena-results/*"
+                    }
+                  ]
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": [
+                    "s3:ListBucket",
+                    "s3:GetBucketLocation"
+                  ],
+                  "Resource": [
+                    {
+                      "Fn::GetAtt": [
+                        "Workspace",
+                        "Arn"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": [
+                    "s3:GetBucketLocation"
+                  ],
+                  "Resource": [
+                    "arn:aws:s3:::game-analytics-export-137604529564"
+                  ]
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": [
+                    "s3:GetObject"
+                  ],
+                  "Resource": [
+                    "arn:aws:s3:::game-analytics-export-137604529564/events/*"
+                  ]
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": [
+                    "s3:ListBucket"
+                  ],
+                  "Resource": [
+                    "arn:aws:s3:::game-analytics-export-137604529564"
+                  ],
+                  "Condition": {
+                    "StringLike": {
+                      "s3:prefix": [
+                        "events/",
+                        "events/*"
+                      ]
+                    }
+                  }
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": [
+                    "glue:GetDatabase",
+                    "glue:GetTable",
+                    "glue:GetPartitions"
+                  ],
+                  "Resource": [
+                    {
+                      "Fn::Sub": "arn:aws:glue:${AWS::Region}:${AWS::AccountId}:catalog"
+                    },
+                    {
+                      "Fn::Sub": "arn:aws:glue:${AWS::Region}:${AWS::AccountId}:database/game_analytics"
+                    },
+                    {
+                      "Fn::Sub": "arn:aws:glue:${AWS::Region}:${AWS::AccountId}:table/game_analytics/events_live"
+                    },
+                    {
+                      "Fn::Sub": "arn:aws:glue:${AWS::Region}:${AWS::AccountId}:table/game_analytics/events_stream"
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "Workflow": {
+      "Type": "AWS::StepFunctions::StateMachine",
+      "Condition": "HaveImage",
+      "Properties": {
+        "StateMachineName": "depengs-customer-analysis",
+        "StateMachineType": "STANDARD",
+        "RoleArn": {
+          "Fn::GetAtt": [
+            "WorkflowRole",
+            "Arn"
+          ]
+        },
+        "Definition": {
+          "StartAt": "Prepare",
+          "TimeoutSeconds": 900,
+          "States": {
+            "Prepare": {
+              "Type": "Task",
+              "Resource": "arn:aws:states:::lambda:invoke",
+              "Parameters": {
+                "FunctionName": {
+                  "Fn::GetAtt": [
+                    "Worker",
+                    "Arn"
+                  ]
+                },
+                "Payload": {
+                  "action": "prepare",
+                  "request.$": "$"
+                }
+              },
+              "ResultSelector": {
+                "value.$": "$.Payload"
+              },
+              "ResultPath": "$.prepared",
+              "Next": "QueryMap",
+              "Catch": [
+                {
+                  "ErrorEquals": [
+                    "States.ALL"
+                  ],
+                  "ResultPath": "$.error",
+                  "Next": "RecordFailure"
+                }
+              ]
+            },
+            "QueryMap": {
+              "Type": "Map",
+              "ItemsPath": "$.prepared.value.queries",
+              "MaxConcurrency": 2,
+              "ItemSelector": {
+                "query.$": "$$.Map.Item.Value",
+                "workgroup.$": "$.prepared.value.workgroup"
+              },
+              "ItemProcessor": {
+                "ProcessorConfig": {
+                  "Mode": "INLINE"
+                },
+                "StartAt": "Submit",
+                "States": {
+                  "Submit": {
+                    "Type": "Task",
+                    "Resource": "arn:aws:states:::aws-sdk:athena:startQueryExecution",
+                    "Parameters": {
+                      "QueryString.$": "$.query.sql",
+                      "WorkGroup.$": "$.workgroup",
+                      "QueryExecutionContext": {
+                        "Database": "game_analytics"
+                      }
+                    },
+                    "ResultPath": "$.execution",
+                    "Next": "Wait"
+                  },
+                  "Wait": {
+                    "Type": "Wait",
+                    "Seconds": 2,
+                    "Next": "Check"
+                  },
+                  "Check": {
+                    "Type": "Task",
+                    "Resource": "arn:aws:states:::aws-sdk:athena:getQueryExecution",
+                    "Parameters": {
+                      "QueryExecutionId.$": "$.execution.QueryExecutionId"
+                    },
+                    "ResultPath": "$.query_status",
+                    "Next": "QueryStatus"
+                  },
+                  "QueryStatus": {
+                    "Type": "Choice",
+                    "Choices": [
+                      {
+                        "Variable": "$.query_status.QueryExecution.Status.State",
+                        "StringEquals": "SUCCEEDED",
+                        "Next": "QueryResult"
+                      },
+                      {
+                        "Variable": "$.query_status.QueryExecution.Status.State",
+                        "StringEquals": "FAILED",
+                        "Next": "QueryFailed"
+                      },
+                      {
+                        "Variable": "$.query_status.QueryExecution.Status.State",
+                        "StringEquals": "CANCELLED",
+                        "Next": "QueryFailed"
+                      }
+                    ],
+                    "Default": "Wait"
+                  },
+                  "QueryResult": {
+                    "Type": "Pass",
+                    "Parameters": {
+                      "name.$": "$.query.name",
+                      "query_id.$": "$.execution.QueryExecutionId"
+                    },
+                    "End": true
+                  },
+                  "QueryFailed": {
+                    "Type": "Fail",
+                    "Error": "AthenaQueryFailed"
+                  }
+                }
+              },
+              "ResultPath": "$.executions",
+              "Next": "Collect",
+              "Catch": [
+                {
+                  "ErrorEquals": [
+                    "States.ALL"
+                  ],
+                  "ResultPath": "$.error",
+                  "Next": "RecordFailure"
+                }
+              ]
+            },
+            "Collect": {
+              "Type": "Task",
+              "Resource": "arn:aws:states:::lambda:invoke",
+              "Parameters": {
+                "FunctionName": {
+                  "Fn::GetAtt": [
+                    "Worker",
+                    "Arn"
+                  ]
+                },
+                "Payload": {
+                  "action": "collect",
+                  "job.$": "$.prepared.value",
+                  "executions.$": "$.executions"
+                }
+              },
+              "ResultSelector": {
+                "value.$": "$.Payload"
+              },
+              "ResultPath": "$.collected",
+              "Next": "Analyze",
+              "Catch": [
+                {
+                  "ErrorEquals": [
+                    "States.ALL"
+                  ],
+                  "ResultPath": "$.error",
+                  "Next": "RecordFailure"
+                }
+              ]
+            },
+            "Analyze": {
+              "Type": "Task",
+              "Resource": "arn:aws:states:::lambda:invoke",
+              "Parameters": {
+                "FunctionName": {
+                  "Fn::GetAtt": [
+                    "Worker",
+                    "Arn"
+                  ]
+                },
+                "Payload": {
+                  "action": "analyze",
+                  "job.$": "$.prepared.value",
+                  "input_ref.$": "$.collected.value"
+                }
+              },
+              "ResultSelector": {
+                "value.$": "$.Payload"
+              },
+              "ResultPath": "$.analyzed",
+              "Next": "Publish",
+              "Catch": [
+                {
+                  "ErrorEquals": [
+                    "States.ALL"
+                  ],
+                  "ResultPath": "$.error",
+                  "Next": "RecordFailure"
+                }
+              ]
+            },
+            "Publish": {
+              "Type": "Task",
+              "Resource": "arn:aws:states:::lambda:invoke",
+              "Parameters": {
+                "FunctionName": {
+                  "Fn::GetAtt": [
+                    "Worker",
+                    "Arn"
+                  ]
+                },
+                "Payload": {
+                  "action": "publish",
+                  "job.$": "$.prepared.value",
+                  "report_ref.$": "$.analyzed.value"
+                }
+              },
+              "ResultSelector": {
+                "value.$": "$.Payload"
+              },
+              "ResultPath": "$.published",
+              "Next": "Done",
+              "Catch": [
+                {
+                  "ErrorEquals": [
+                    "States.ALL"
+                  ],
+                  "ResultPath": "$.error",
+                  "Next": "RecordFailure"
+                }
+              ]
+            },
+            "Done": {
+              "Type": "Pass",
+              "InputPath": "$.published.value",
+              "End": true
+            },
+            "RecordFailure": {
+              "Type": "Task",
+              "Resource": "arn:aws:states:::lambda:invoke",
+              "Parameters": {
+                "FunctionName": {
+                  "Fn::GetAtt": [
+                    "Worker",
+                    "Arn"
+                  ]
+                },
+                "Payload": {
+                  "action": "failure",
+                  "event.$": "$"
+                }
+              },
+              "Next": "Failed"
+            },
+            "Failed": {
+              "Type": "Fail",
+              "Error": "CustomerAnalysisFailed"
+            }
+          }
+        }
+      }
+    },
+    "SchedulerRole": {
+      "Type": "AWS::IAM::Role",
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Version": "2012-10-17",
+          "Statement": [
+            {
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "scheduler.amazonaws.com"
+              },
+              "Action": "sts:AssumeRole"
+            }
+          ]
+        },
+        "Policies": [
+          {
+            "PolicyName": "customer-scoped",
+            "PolicyDocument": {
+              "Version": "2012-10-17",
+              "Statement": [
+                {
+                  "Effect": "Allow",
+                  "Action": [
+                    "states:StartExecution"
+                  ],
+                  "Resource": [
+                    {
+                      "Ref": "Workflow"
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "Condition": "HaveImage"
+    },
+    "HourlySchedule": {
+      "Type": "AWS::Scheduler::Schedule",
+      "Condition": "HaveImage",
+      "Properties": {
+        "Name": "depengs-customer-hourly",
+        "Description": "Hourly survey+telemetry analysis delivered to marketing (customer/latest.json)",
+        "ScheduleExpression": "cron(5 * * * ? *)",
+        "ScheduleExpressionTimezone": "Asia/Seoul",
+        "FlexibleTimeWindow": {
+          "Mode": "OFF"
+        },
+        "State": {
+          "Ref": "ScheduleState"
+        },
+        "Target": {
+          "Arn": {
+            "Ref": "Workflow"
+          },
+          "RoleArn": {
+            "Fn::GetAtt": [
+              "SchedulerRole",
+              "Arn"
+            ]
+          },
+          "Input": {
+            "Fn::Sub": "{\"start_date\": \"${ScheduleStartDate}\", \"end_date\": \"today\", \"publish\": true}"
+          },
+          "RetryPolicy": {
+            "MaximumRetryAttempts": 0
+          }
+        }
+      }
+    },
+    "DigestSchedulerRole": {
+      "Type": "AWS::IAM::Role",
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Version": "2012-10-17",
+          "Statement": [
+            {
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "scheduler.amazonaws.com"
+              },
+              "Action": "sts:AssumeRole"
+            }
+          ]
+        },
+        "Policies": [
+          {
+            "PolicyName": "customer-scoped",
+            "PolicyDocument": {
+              "Version": "2012-10-17",
+              "Statement": [
+                {
+                  "Effect": "Allow",
+                  "Action": [
+                    "lambda:InvokeFunction"
+                  ],
+                  "Resource": [
+                    {
+                      "Fn::GetAtt": [
+                        "Worker",
+                        "Arn"
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "Condition": "HaveImage"
+    },
+    "DailyDigestSchedule": {
+      "Type": "AWS::Scheduler::Schedule",
+      "Condition": "HaveImage",
+      "Properties": {
+        "Name": "depengs-play-digest-daily",
+        "Description": "Daily dev play digest (last 24h) to customer/play_digest/latest.json",
+        "ScheduleExpression": "cron(5 9 * * ? *)",
+        "ScheduleExpressionTimezone": "Asia/Seoul",
+        "FlexibleTimeWindow": {
+          "Mode": "OFF"
+        },
+        "State": {
+          "Ref": "ScheduleState"
+        },
+        "Target": {
+          "Arn": {
+            "Fn::GetAtt": [
+              "Worker",
+              "Arn"
+            ]
+          },
+          "RoleArn": {
+            "Fn::GetAtt": [
+              "DigestSchedulerRole",
+              "Arn"
+            ]
+          },
+          "Input": "{\"action\": \"digest\", \"publish\": true}",
+          "RetryPolicy": {
+            "MaximumRetryAttempts": 1
+          }
+        }
+      }
+    }
+  },
+  "Outputs": {
+    "RepositoryUri": {
+      "Value": {
+        "Fn::GetAtt": [
+          "Repository",
+          "RepositoryUri"
+        ]
+      }
+    },
+    "WorkspaceBucket": {
+      "Value": {
+        "Ref": "Workspace"
+      }
+    },
+    "GoogleSecretArn": {
+      "Value": {
+        "Ref": "GoogleSecret"
+      }
+    },
+    "Workgroup": {
+      "Value": {
+        "Ref": "Workgroup"
+      }
+    },
+    "WorkflowArn": {
+      "Condition": "HaveImage",
+      "Value": {
+        "Ref": "Workflow"
+      }
+    },
+    "WorkerArn": {
+      "Condition": "HaveImage",
+      "Value": {
+        "Fn::GetAtt": [
+          "Worker",
+          "Arn"
+        ]
+      }
+    },
+    "HourlySchedule": {
+      "Condition": "HaveImage",
+      "Value": {
+        "Ref": "HourlySchedule"
+      }
+    },
+    "DailyDigestSchedule": {
+      "Condition": "HaveImage",
+      "Value": {
+        "Ref": "DailyDigestSchedule"
+      }
+    }
+  }
+}

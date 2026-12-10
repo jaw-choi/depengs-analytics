@@ -1,0 +1,37 @@
+{
+  "game_id": "penguin_defense",
+  "aws": {
+    "profile": "jae",
+    "region": "ap-northeast-2",
+    "athena_workgroup": "depengs-customer-readonly",
+    "athena_workgroup_status": "cloudformation_managed",
+    "athena_result_location": "s3://137604529564-ap-northeast-2-depengs-customer-workspace/athena-results/",
+    "workflow_name": "depengs-customer-analysis",
+    "runtime": "step_functions_lambda",
+    "eks_enabled": false
+  },
+  "survey": {
+    "google_cloud_project_id": "sincere-kit-517206-k6",
+    "google_cloud_project_name": "Depengs GamePulse",
+    "forms_api_status": "enabled_verified_in_console",
+    "api_form_id": "1uQsudh2tV33hwakdUx5IkbAbGuq4JSe88vQ9tv6riYQ",
+    "edit_url": "https://docs.google.com/forms/d/1uQsudh2tV33hwakdUx5IkbAbGuq4JSe88vQ9tv6riYQ/edit",
+    "public_url": "https://docs.google.com/forms/d/e/1FAIpQLScPr-VnX402ySNTppVfd79ps89jm345N25NTn1I-cuCJJbGgg/viewform?usp=send_form",
+    "definition_version": "depengs-survey-v2.1",
+    "question_map_status": "verified_authenticated_schema",
+    "question_map_file": "analytics/customer/config/survey_v2_map.json",
+    "question_blocks": 33,
+    "api_question_count": 54,
+    "physical_sections": 13
+  },
+  "delivery": {
+    "bucket": "depengs-gamepulse-analysis-021151941081",
+    "production_prefix": "customer",
+    "mock_prefix": "demo/customer",
+    "mock_bucket_permission": "not_verified"
+  },
+  "playtest": {
+    "start_date": "2026-12-09",
+    "note": "이 날짜 이전 데이터는 팀 내부 테스트로 표시합니다(insight_ai.data_origin)."
+  }
+}

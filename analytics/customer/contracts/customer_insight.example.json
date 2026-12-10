@@ -1,0 +1,75 @@
+{
+  "schema_version": "1.0",
+  "agent_name": "customer_agent",
+  "generated_at": "2026-12-09T00:00:00+00:00",
+  "status": "success",
+  "demo": true,
+  "run_id": "example-customer-0001",
+  "data_sources": [
+    {"name": "mock_athena_gameplay_events", "type": "mock", "uri": null, "record_count": 1200},
+    {"name": "mock_human_playtest_survey", "type": "mock", "uri": null, "record_count": 12},
+    {"name": "mock_ai_playtest_runs", "type": "mock", "uri": null, "record_count": 200}
+  ],
+  "summary": "[MOCK] 팀원 Customer Agent 결과 형식 예시. 실제 분석 결과가 아니다.",
+  "metrics": {
+    "human_playtest": {"participants": 12, "avg_session_minutes": 38.5, "stage3_clear_rate_pct": 41.7},
+    "ai_playtest": {"runs": 200, "stage3_clear_rate_pct": 72.0},
+    "gameplay_events": {"sessions": 1200, "wave5_dropoff_pct": 33.0}
+  },
+  "insights": [
+    {
+      "insight_id": "cust-human-strategy-01",
+      "source_type": "human",
+      "category": "Strategy",
+      "sentiment": "positive",
+      "finding": "[MOCK] 사람 플레이테스터 12명 중 9명이 타워 배치 조합을 바꿔가며 다시 플레이하고 싶다고 응답",
+      "evidence": [
+        {"type": "metric", "value": 9, "description": "positive_strategy_responses"},
+        {"type": "sample_size", "value": 12, "description": "human_playtest_participants"}
+      ],
+      "recommendation": "배치 조합의 재미를 핵심 메시지 후보로 사용",
+      "marketing_eligible": true
+    },
+    {
+      "insight_id": "cust-human-difficulty-01",
+      "source_type": "human",
+      "category": "Difficulty",
+      "sentiment": "negative",
+      "finding": "[MOCK] 사람 플레이테스터의 스테이지 3 클리어율이 41.7%로 낮음",
+      "evidence": [
+        {"type": "metric", "value": 41.7, "description": "stage3_clear_rate_pct"},
+        {"type": "sample_size", "value": 12, "description": "human_playtest_participants"}
+      ],
+      "recommendation": "초반 난이도 곡선 조정 후 재검증",
+      "marketing_eligible": false
+    },
+    {
+      "insight_id": "cust-ai-balance-01",
+      "source_type": "ai",
+      "category": "Balance",
+      "sentiment": "neutral",
+      "finding": "[MOCK] AI 자동 플레이 200회에서 특정 타워 조합 사용 비율이 68%로 편중",
+      "evidence": [
+        {"type": "metric", "value": 68.0, "description": "dominant_build_usage_pct"},
+        {"type": "sample_size", "value": 200, "description": "ai_playtest_runs"}
+      ],
+      "recommendation": "밸런스 조정 검토 (AI 결과는 고객 만족도가 아님)",
+      "marketing_eligible": false
+    },
+    {
+      "insight_id": "cust-telemetry-progression-01",
+      "source_type": "gameplay_telemetry",
+      "category": "Progression",
+      "sentiment": "negative",
+      "finding": "[MOCK] 플레이 세션의 33%가 웨이브 5 이전에 종료",
+      "evidence": [
+        {"type": "metric", "value": 33.0, "description": "wave5_dropoff_pct"},
+        {"type": "sample_size", "value": 1200, "description": "sessions"},
+        {"type": "query", "value": "athena: mock_wave_dropoff_query"}
+      ],
+      "recommendation": "초반 보상 구조 점검",
+      "marketing_eligible": false
+    }
+  ],
+  "limitations": ["Mock data for development only; replace with the Customer Agent output in customer/latest.json."]
+}

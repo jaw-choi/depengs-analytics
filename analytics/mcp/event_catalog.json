@@ -1,0 +1,50 @@
+{
+  "_about": "Depengs(penguin_defense) 이벤트 목록. 게임 코드(AnalyticsHooks.h, TestMap1.cpp, main.cpp, FirstRunTutorial.h, GameAnalytics.cpp)에서 추출(2026-12-08). value는 이벤트 대표값, props는 JSON 문자열 → json_extract_scalar(props, '$.키')",
+  "events": {
+    "app_open":          {"value": "0", "props": ["os_locale", "os_region", "utc_offset_min", "tz", "gpu", "screen_w", "screen_h"], "when": "게임 실행 시 1회(기기 정보)"},
+    "session_info":      {"value": "언어 번호", "props": ["lang", "trigger(start|settings)", "platform", "steam_country", "steam_lang"], "when": "실행 시, 설정에서 언어 변경 시"},
+    "run_start":         {"value": "모드 번호", "props": ["mode_name(normal|hard|endless)", "run_number", "run_in_session", "best_before", "endless_unlocked"], "when": "판 시작"},
+    "wave_end":          {"value": "스테이지 번호", "props": ["wave", "endless", "alive", "gold", "ticket", "kills", "dps", "speed"], "when": "스테이지 종료(다음 스테이지로 넘어가기 직전)"},
+    "run_summary":       {"value": "도달 스테이지", "props": ["result(clear|defeat|quit)", "mode_name", "run_number", "score", "best_before", "best_now", "new_record", "wave", "play_sec", "alive", "max_alive", "gold", "ticket", "gold_total", "gold_poop", "gold_casino", "kills", "boss_kills", "best_dps", "merge_try", "merge_ok", "upgrades", "sells", "casino_enter", "sec_x1", "sec_x2", "sec_x4", "speed_end", "speed_changes", "clicks", "hotkeys", "hk_*(단축키별 횟수)", "history_open_key", "history_open_click"], "when": "판 종료(클리어·패배·그만두기). 판 분석의 기준 이벤트"},
+    "run_playtime":      {"value": "플레이 초", "props": [], "when": "판 종료(구버전 호환용 단일 값)"},
+    "casino_enter":      {"value": "판 동안 카지노 입장 횟수", "props": [], "when": "판 종료(구버전 호환)"},
+    "casino_gold":       {"value": "판 동안 카지노 수익", "props": [], "when": "판 종료(구버전 호환)"},
+    "unit_merge":        {"value": "합성 시도 수", "props": [], "when": "판 종료(구버전 호환)"},
+    "unit_merge_success":{"value": "합성 성공 수", "props": [], "when": "판 종료(구버전 호환)"},
+    "unit_upgrade":      {"value": "업그레이드 수", "props": [], "when": "판 종료(구버전 호환)"},
+    "unit_sell":         {"value": "판매 수", "props": [], "when": "판 종료(구버전 호환)"},
+    "merge_result":      {"value": "결과 등급", "props": ["result_rank", "fail_chance", "reward0_rank", "reward0_chance", "reward1_rank", "reward1_chance"], "when": "합성 1회마다"},
+    "casino_result":     {"value": "순이익", "props": ["bet", "distance", "win", "net"], "when": "카지노 1회마다"},
+    "augment_pick":      {"value": "고른 카드 번호", "props": ["offered(제시된 카드 목록)", "picked", "picked_index", "chance", "success"], "when": "증강 카드 선택"},
+    "item_pick":         {"value": "고른 카드 번호", "props": ["offered", "picked", "picked_index", "chance", "success", "round"], "when": "아이템 카드 선택"},
+    "tutorial_step":     {"value": "단계 번호", "props": [], "when": "튜토리얼 단계 진입(다시 보기는 제외)"},
+    "tutorial_skip":     {"value": "건너뛴 단계 번호", "props": [], "when": "튜토리얼 건너뛰기"},
+    "tutorial_complete": {"value": "0", "props": [], "when": "튜토리얼 완료"},
+    "crash":             {"value": "예외 코드", "props": [], "when": "크래시(다음 실행 때 전송)"},
+    "achievement":       {"value": "-", "props": [], "when": "스팀 업적 달성(스팀 실행 시만)"},
+    "leaderboard_upload":{"value": "점수", "props": [], "when": "스팀 리더보드 업로드(스팀 실행 시만)"},
+    "consent":           {"value": "1=동의 0=거절", "props": ["type", "granted", "version", "source"], "when": "스팀 프로필 분석 동의(기본 꺼짐)"}
+  },
+  "columns": {
+    "game_id": "게임 ID(penguin_defense)",
+    "event_name": "이벤트 이름(위 목록)",
+    "event_id": "이벤트 고유 ID(중복 제거 기준)",
+    "installation_id": "PC(설치) 단위 익명 ID. 현장 PC를 여러 명이 쓰면 여러 사람이 섞임",
+    "session_id": "게임 실행 1회 ID",
+    "app_version": "버전. 개발 빌드는 '-dev'로 끝남, 'test'는 테스트 데이터",
+    "value": "이벤트 대표값(숫자)",
+    "run_id": "판 ID(run_start~run_summary 같은 값)",
+    "props": "세부 속성 JSON 문자열",
+    "dt": "S3 폴더 날짜(한국 날짜, 문자열 'YYYY-MM-DD')",
+    "event_time_utc": "이벤트 시각(UTC)",
+    "event_time_kst": "이벤트 시각(한국)",
+    "event_date_kst": "이벤트 날짜(한국, DATE)"
+  },
+  "tips": [
+    "테이블은 game_analytics.events_live 하나만 쓰면 됨(중복 제거·한국 시간 포함 뷰)",
+    "개발·테스트 데이터 제외: app_version <> 'test' AND app_version NOT LIKE '%-dev'",
+    "props 숫자는 CAST(json_extract_scalar(props, '$.wave') AS integer)처럼 변환",
+    "판 단위 분석은 run_summary 한 줄 = 한 판",
+    "사람 단위는 installation_id가 PC 단위라 현장 플테에서는 추정치(playtest_report 도구 사용)"
+  ]
+}

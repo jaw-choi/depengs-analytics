@@ -1,0 +1,8 @@
+.git
+**/__pycache__
+**/.pytest_cache
+**/output
+**/.venv
+**/credentials*.json
+**/*token*.json
+SNAKE_Engine

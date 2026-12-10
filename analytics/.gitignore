@@ -1,0 +1,12 @@
+# 임시 파일, 실제 플레이 데이터, 빌드 결과물, 작업 전 백업은 커밋하지 않는다
+.tmp/
+sample/
+raw/
+test/*.exe
+lambda-original/code.zip
+backup-before-hooks/
+
+# MCP 서버 가상환경·캐시
+mcp/.venv/
+__pycache__/
+.pytest_cache/
