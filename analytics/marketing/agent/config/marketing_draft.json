@@ -1,0 +1,10 @@
+{
+  "llm_models": {
+    "openai": "gpt-4.1",
+    "bedrock": "amazon.nova-pro-v1:0"
+  },
+  "preferred_expressions": [
+    "GOAT"
+  ],
+  "min_sample_to_quote_numbers": 1
+}

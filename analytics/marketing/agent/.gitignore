@@ -1,0 +1,23 @@
+.env
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+data/raw/*.json
+data/processed/*.csv
+outputs/*.json
+# 저장소(local backend) 결과: 실행마다 생성되므로 커밋하지 않음
+outputs/shared/
+outputs/demo/shared/
+# demo 실행 결과: --demo 실행마다 다시 생성됨
+data/demo/
+outputs/demo/
+# 로컬 환경
+.env.*
+!.env.example
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.log
+presentation/
