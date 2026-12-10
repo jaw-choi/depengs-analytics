@@ -418,8 +418,21 @@ def send_discord_report(market, marketing, customer=None, trends=None, language_
     sections = build_embeds(market, marketing, customer, trends, language_reports, labels)
     for section in SECTIONS:
         for embeds in pack_embeds(sections[section]):
-            http(routes[section][1], payload={"embeds": embeds, "allowed_mentions": {"parse": []}}, retries=0)
+            _post_embeds(routes[section][1], embeds)
     return {section: name for section, (name, _) in routes.items()}
+
+
+def _post_embeds(url, embeds):
+    """카드 묶음 하나를 보낸다. Discord가 너무 크다고(HTTP 413) 거절하면 반으로 나눠 다시 보낸다.
+    카드 1개짜리도 413이면 더 나눌 수 없으므로 오류를 그대로 낸다."""
+    try:
+        http(url, payload={"embeds": embeds, "allowed_mentions": {"parse": []}}, retries=0)
+    except RuntimeError as exc:
+        if not str(exc).startswith("HTTP 413") or len(embeds) < 2:
+            raise
+        half = len(embeds) // 2
+        _post_embeds(url, embeds[:half])
+        _post_embeds(url, embeds[half:])
 
 
 

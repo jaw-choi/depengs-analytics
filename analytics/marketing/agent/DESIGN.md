@@ -65,7 +65,7 @@ flowchart LR
     style DC fill:transparent,stroke:#a5b4fc
 ```
 
-- Trend Marketing Agent 한 번 실행 안에서 트렌드 수집 → 키워드·유행 표현 평가 → 초안 생성이 이어진다. 트렌드 결과는 `trends/`, 전략과 초안은 `marketing/`에 따로 저장한다(`agents/marketing_agent.py`).
+- Trend Marketing Agent 한 번 실행 안에서 트렌드 수집 → 키워드·유행 표현 평가 → 초안 생성이 이어진다. 트렌드 결과는 `trends/`, 네이버 참고 글(포스팅 초안 참고용)은 `references/`, 전략과 초안은 `marketing/`에 따로 저장한다(`agents/marketing_agent.py`, `tools/reference_posts.py`).
 - 초안은 S3의 `market/`·`market_<언어>/`(지역 KR이면 `market_koreana`)와 `customer/`를 읽고, 자사 게임 정보(`config/game_info.json`)의 검증된 기능만 인용한다.
 - Customer Insight Agent는 팀원이 운영하며 `customer/`에 결과를 올린다. 이 저장소는 읽기만 한다.
 - Discord는 S3에 저장된 결과 4종을 채널 4개로 보낸다(`tools/discord_sender.py`의 `deliver_report`). 전송은 에이전트와 분리된 단계로, 초안의 `inputs`에 기록된 run ID로 시장·고객·트렌드·지역 시장 결과를 저장소 history에서 읽어 초안을 만들 때 쓴 데이터와 같은 데이터를 보낸다. `--send-discord`(생성 직후)와 `--stage discord`(검토 후)가 같은 경로를 쓰며, 입력 run을 찾지 못하면 다른 결과를 섞지 않고 전송을 멈춘다. 초안에 쓰이지 않은 언어별 결과만 참고 비교용으로 최신 결과를 쓴다. SNS 홍보 초안은 #홍보초안 채널로만 받고, SNS에 자동 게시하지 않는다.
@@ -75,7 +75,7 @@ flowchart LR
 flowchart LR
     subgraph SRC[외부 데이터]
         STEAM[Steam 게임 정보·리뷰<br/>경쟁작 3종]
-        YT[YouTube 인기 영상·댓글<br/>KR, 게임 카테고리]
+        YT[YouTube 인기 영상 제목 · 장르 검색 영상 댓글<br/>KR, 타워 디펜스 등]
         GI[자사 게임 정보<br/>config/game_info.json]
     end
 
@@ -127,11 +127,11 @@ flowchart LR
     SK --> D4
 ```
 
-- S3에는 Agent별 결과(market, customer, trends, marketing)가 `latest.json`과 실행 이력으로 쌓인다. 기본값은 로컬 `outputs/shared`이며 `STORAGE_BACKEND=s3`일 때 S3를 쓴다.
+- S3에는 Agent별 결과(market, customer, trends, references, marketing)가 `latest.json`과 실행 이력으로 쌓인다. 기본값은 로컬 `outputs/shared`이며 `STORAGE_BACKEND=s3`일 때 S3를 쓴다.
 - 홍보 초안과 분석 리포트는 모두 Discord 채널로 받아 담당자가 검토한다. SNS에 자동 게시하지 않는다.
 - 같은 실행 안에서는 Market 결과를 메모리로 바로 넘기고, 단계를 나눠 실행할 때 S3에서 읽는다. 로컬 `outputs/`에도 사본이 남는다.
 
-Agent 간 결과는 공통 저장소(`tools/s3_storage.py`)로 주고받는다. 레이아웃은 로컬과 S3가 같다: `<prefix>/<namespace>/latest.json`(최근 성공 결과)과 `<prefix>/<namespace>/history/YYYY-MM-DD/<run_id>.json`(전체 실행 이력). namespace는 customer, market, trends, marketing, 언어별 실행 시 market_<언어>. 데모 데이터는 `demo/` 접두사로 분리한다. 버킷은 `GAMEPULSE_S3_BUCKET`·`GAMEPULSE_S3_PREFIX`로 지정하고, 인증은 AWS 프로필/역할을 쓰며 코드가 버킷을 만들거나 정책을 바꾸지 않는다.
+Agent 간 결과는 공통 저장소(`tools/s3_storage.py`)로 주고받는다. 레이아웃은 로컬과 S3가 같다: `<prefix>/<namespace>/latest.json`(최근 성공 결과)과 `<prefix>/<namespace>/history/YYYY-MM-DD/<run_id>.json`(전체 실행 이력). namespace는 customer, market, trends, references, marketing, 언어별 실행 시 market_<언어>. 데모 데이터는 `demo/` 접두사로 분리한다. 버킷은 `GAMEPULSE_S3_BUCKET`·`GAMEPULSE_S3_PREFIX`로 지정하고, 인증은 AWS 프로필/역할을 쓰며 코드가 버킷을 만들거나 정책을 바꾸지 않는다.
 
 하나의 Python 프로젝트에서 두 Agent를 순서대로 실행한다. 수집 및 수치 계산은 일반 함수로 수행하고, LLM은 분류·해석·생성에 사용한다. 이번 제공 코드는 프레임워크 없는 고정 워크플로 기반이며, 추후 Strands Agents의 tool calling으로 확장 가능하다.
 
@@ -199,6 +199,7 @@ VOC 분류 카테고리: Difficulty, Balance, Strategy, Progression, Replayabili
 |---|---|---|
 | Google Trends Trending Now | 최근 급상승 검색어 | **사용 안 함**: 뉴스·사건 키워드 위주라 게임 홍보와 무관. `config/trend_sources.json`의 `google_trends`로 다시 켤 수 있음 |
 | YouTube Data API | 게임 인기 영상 제목 | videos.list, mostPopular, regionCode, category 20 |
+| YouTube Data API | 유행 표현 원자료(장르 검색 영상 제목·댓글) | search.list(q, order=viewCount, publishedAfter), videos.list, commentThreads.list |
 | 추가 확장 | 댓글, 밈, 네이버 데이터랩 | 시간 여유 시 |
 
 인기 검색어와 실제 유행어를 구분한다. 영상 제목에서 추출한 표현은 후보일 뿐이며 유행어로 확정하지 않는다. 수집 시점, 지역(KR 기본), 출처 URL, 원본 인기도를 저장한다. RSS 실패 시 경고를 기록하고 검증된 실제 데이터를 캐시로 입력한다. 48시간 이상 지난 수집 후보는 제외한다.
@@ -234,7 +235,7 @@ Score = 0.5 × 관련성 + 0.3 × 인기도 + 0.2 × 고객 니즈 적합성.
 - 후순위: Streamlit, Strands Tool calling, Docker, ECR, EKS, Grafana
 
 ```text
-game-marketing-agent/
+analytics/marketing/agent/
 ├── agents/
 │   ├── market_agent.py
 │   └── marketing_agent.py

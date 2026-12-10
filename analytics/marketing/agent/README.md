@@ -14,7 +14,7 @@ YouTube(인기 영상·유행 표현) ┘   customer/ market/ trends/ marketing/
 Python 3.10+ 권장.
 
 ```powershell
-cd game-marketing-agent
+cd analytics\marketing\agent   # 저장소(depengs-analytics) 루트 기준
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install -r requirements.txt
@@ -66,7 +66,7 @@ Marketing 단계는 `--region`을 [config/region_languages.json](config/region_l
 Discord 리포트는 분야별 메시지 4개로 나뉜다: 시장 분석(`DISCORD_WEBHOOK_MARKET`), 고객 분석(`DISCORD_WEBHOOK_CUSTOMER`), 트렌드(`DISCORD_WEBHOOK_TRENDS`, 선택된 키워드의 뜻·근거와 제외된 후보), 홍보 초안(`DISCORD_WEBHOOK_DRAFTS`). 분야별 주소가 비어 있으면 `DISCORD_WEBHOOK_URL`로 보내고, 주소가 하나라도 잘못되면 아무것도 보내지 않는다. 메시지는 채널별 색이 다른 임베드 카드로 보낸다. 시장 분석은 전체 요약 카드에 이어 언어별 카드(추천 리뷰 중 강점 비율, 비추천 리뷰 중 불만 비율, 다른 언어와 다른 점)를 붙이고, 홍보 초안은 Instagram·X·Steam을 카드 하나씩 나눈다. 언어 비교는 `tools/language_insights.py`가 규칙으로 계산하며, 표본이 작은 비교(기준 8건 미만, 언급 3건 미만, 차이 15%p 미만)는 내보내지 않는다.
 
 LLM: OpenAI는 `OPENAI_API_KEY`; Ollama는 로컬 서버와 모델 준비 후 `LLM_PROVIDER=ollama`; Bedrock은 AWS 인증과 모델 접근 권한 확보 후 `LLM_PROVIDER=bedrock`. `LLM_MODEL`로 모델 지정.
-트렌드는 YouTube 인기 게임 영상과 인기 영상 댓글의 유행 표현에서 수집한다. Google 인기 검색어는 뉴스·사건 키워드 위주라 쓰지 않는다(`config/trend_sources.json`의 `google_trends`로 다시 켤 수 있음). YouTube API 키가 없거나 수집에 실패하면 경고를 남기고 트렌드 없이 일반 장르 문구로 초안을 생성한다.
+트렌드는 YouTube 인기 게임 영상 제목과, 장르 검색 영상(타워 디펜스·디펜스 게임 등, `config/trend_expressions.json`의 `search_queries`) 제목·댓글의 유행 표현에서 수집한다. Google 인기 검색어는 뉴스·사건 키워드 위주라 쓰지 않는다(`config/trend_sources.json`의 `google_trends`로 다시 켤 수 있음). YouTube API 키가 없거나 수집에 실패하면 경고를 남기고 트렌드 없이 일반 장르 문구로 초안을 생성한다.
 
 ## 4. 공유 저장소 (local / S3)
 
@@ -126,7 +126,7 @@ python main.py --stage marketing --customer-file path/to/customer.json
 | data/processed/reviews.csv, classified_reviews.csv | 중복 제거 리뷰, VOC 다중 라벨 |
 | outputs/market_insight.json | Market Agent 결과 (공통 규격) |
 | outputs/marketing_report.json, sns_posts.json | 전략·키워드·채널별 초안 |
-| outputs/shared/{customer,market,trends,marketing}/ | 공유 저장소(local backend) |
+| outputs/shared/{customer,market,trends,references,marketing}/ | 공유 저장소(local backend) |
 
 ## 9. 데이터 및 분석 주의
 - 최근 리뷰 표본 기준이며 표본 추천율은 전체 평점이 아니다. 플레이 시간과 추천의 상관은 인과가 아니다.

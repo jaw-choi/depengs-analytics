@@ -6,6 +6,7 @@
 import os
 import re
 import xml.etree.ElementTree as ET
+from itertools import zip_longest
 from .common import http, get_json, now
 
 def get_trending_searches(region="KR", limit=20):
@@ -76,6 +77,121 @@ def get_all_category_videos(region="KR", limit=50, comments_per_video=10, catego
             if not is_official_video(item, exclude_categories, exclude_patterns)]
 
 
+def search_genre_videos(region="KR", queries=(), per_query=15, limit=50, comments_per_video=10,
+                        published_within_days=30, exclude_categories=(), exclude_patterns=(), language="ko",
+                        title_pattern=None, max_per_channel=None):
+    """장르 검색어(예: "타워 디펜스")로 찾은 최근 영상의 제목과 상위 댓글. 우리 게임을 살 만한 사람들이
+    실제로 쓰는 말을 모으기 위한 유행 표현 추출 원자료이며, 그대로 후보가 되지 않는다.
+
+    검색어마다 search.list(할당량 100)로 최근 published_within_days일 안의 조회수 순 영상을 찾고,
+    중복을 뺀 뒤 videos.list로 조회수·카테고리를 받아 공식 영상(트레일러 등)을 뺀다.
+    regionCode·relevanceLanguage는 순위만 바꿀 뿐 걸러 주지 않으므로(타워 디펜스 → 영어 Roblox 영상),
+    제목이 title_pattern(예: 한글 "[가-힣]")에 맞지 않는 영상과 채널당 max_per_channel개를 넘는 연재 영상을
+    뺀 뒤 limit개까지만 댓글을 받는다."""
+    from datetime import datetime, timedelta, timezone
+    key = os.getenv("YOUTUBE_API_KEY")
+    if not key or not queries:
+        return []
+    after = (datetime.now(timezone.utc) - timedelta(days=int(published_within_days))).strftime("%Y-%m-%dT%H:%M:%SZ")
+    found = {}                                   # video_id -> 처음 찾은 검색어 (순서 유지)
+    for query in queries:
+        data = get_json("https://www.googleapis.com/youtube/v3/search", {
+            "part": "snippet", "q": query, "type": "video", "order": "viewCount", "regionCode": region,
+            "relevanceLanguage": language, "publishedAfter": after, "maxResults": min(50, int(per_query)), "key": key})
+        for item in data.get("items", []):
+            video_id = (item.get("id") or {}).get("videoId")
+            if video_id and video_id not in found:
+                found[video_id] = query
+    ids, items = list(found), []
+    for start in range(0, len(ids), 50):                      # videos.list는 한 번에 50개까지
+        data = get_json("https://www.googleapis.com/youtube/v3/videos", {
+            "part": "snippet,statistics", "id": ",".join(ids[start:start + 50]), "maxResults": 50, "key": key})
+        items.extend(data.get("items", []))
+    kept, per_channel = [], {}
+    for item in items:
+        snippet = item["snippet"]
+        if is_official_video(item, exclude_categories, exclude_patterns):
+            continue
+        if title_pattern and not re.search(title_pattern, snippet.get("title", "")):
+            continue
+        channel = snippet.get("channelId")
+        if max_per_channel and channel and per_channel.get(channel, 0) >= int(max_per_channel):
+            continue
+        per_channel[channel] = per_channel.get(channel, 0) + 1
+        kept.append(item)
+        if len(kept) >= int(limit):
+            break
+    return [{"video_id": item["id"], "title": item["snippet"]["title"], "query": found[item["id"]],
+             "category_id": item["snippet"].get("categoryId"),
+             "view_count": item.get("statistics", {}).get("viewCount"),
+             "published_at": item["snippet"].get("publishedAt"),
+             "comments": get_top_comments(item["id"], comments_per_video, key) if comments_per_video else []}
+            for item in kept]
+
+
+NAVER_KINDS = {"cafearticle": "naver_cafe", "blog": "naver_blog"}
+# 네이버 클라우드 플랫폼 NAVER API HUB 검색 API (developers.naver.com의 openapi.naver.com과 키·헤더가 다름)
+NAVER_SEARCH_URL = "https://naverapihub.apigw.ntruss.com/search/v1/{kind}"
+
+
+def _clean_naver_text(text):
+    """네이버 검색 결과의 <b> 강조 태그와 HTML 엔티티(&quot; 등)를 걷어 낸 원문."""
+    import html
+    return re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", "", text or ""))).strip()
+
+
+def search_naver_titles(queries=(), kinds=("cafearticle", "blog"), per_query=100, sort="date",
+                        title_pattern=None, limit=None, keep=None):
+    """네이버 카페·블로그 검색 결과. 포스팅 초안의 참고 글로 쓴다(tools/reference_posts.py).
+    키(NAVER_CLIENT_ID/SECRET)가 없으면 호출하지 않는다.
+
+    행: video_id, title, description(본문 요약 원문), query, source, url, published_at, comments=[].
+    작성자·카페 이름은 담지 않는다. 같은 제목은 한 번만, title_pattern(예: 한글)에 맞고 keep(item)이
+    참인 글만 남긴다(limit은 거른 뒤 적용)."""
+    import json
+    client_id, secret = os.getenv("NAVER_CLIENT_ID"), os.getenv("NAVER_CLIENT_SECRET")
+    if not client_id or not secret or not queries:
+        return []
+    headers = {"X-NCP-APIGW-API-KEY-ID": client_id, "X-NCP-APIGW-API-KEY": secret}
+    batches = []                               # (종류, 검색어)별 결과 목록
+    for kind in kinds:
+        if kind not in NAVER_KINDS:
+            raise ValueError(f"unknown naver kind: {kind}")
+        for query in queries:
+            data = json.loads(http(NAVER_SEARCH_URL.format(kind=kind),
+                                   params={"query": query, "display": min(100, int(per_query)), "sort": sort},
+                                   headers=headers))
+            batches.append([(kind, query, item) for item in data.get("items", [])])
+    # 검색어·종류마다 한 건씩 번갈아 담아, limit에 걸려도 한 검색어가 자료를 독차지하지 않게 한다.
+    rows, seen = [], set()
+    for kind, query, item in (entry for group in zip_longest(*batches) for entry in group if entry):
+        if limit and len(rows) >= int(limit):
+            break
+        title = _clean_naver_text(item.get("title"))
+        if not title or title in seen or (title_pattern and not re.search(title_pattern, title)) \
+                or (keep and not keep(item)):
+            continue
+        seen.add(title)
+        rows.append({"video_id": f"{NAVER_KINDS[kind]}-{len(rows) + 1}", "title": title, "query": query,
+                     "description": item.get("description"), "source": NAVER_KINDS[kind], "url": item.get("link"),
+                     "published_at": item.get("postdate"), "comments": []})
+    return rows
+
+
+def expression_source_videos(region, config):
+    """유행 표현 원자료 영상. video_source: "genre_search"(기본, 장르 검색) 또는 "popular"(인기 차트)."""
+    common = dict(comments_per_video=config.get("comments_per_video", 10),
+                  exclude_categories=config.get("exclude_category_ids") or (),
+                  exclude_patterns=config.get("exclude_title_patterns") or ())
+    if config.get("video_source", "genre_search") == "popular":
+        return get_all_category_videos(region, config.get("video_limit", 50), category_id=config.get("category_id"),
+                                       **common)
+    return search_genre_videos(region, config.get("search_queries") or (), config.get("videos_per_query", 15),
+                               config.get("video_limit", 50), published_within_days=config.get("published_within_days", 30),
+                               language=config.get("search_language", "ko"), title_pattern=config.get("title_pattern"),
+                               max_per_channel=config.get("max_per_channel"), **common)
+
+
 def _expression_llm(llm, config):
     """유행 표현 추출에만 config.llm_models[provider] 모델을 쓴다. 지정이 없으면 기본 LLM 그대로."""
     from .llm import step_llm
@@ -85,7 +201,9 @@ def _expression_llm(llm, config):
 def collect_trends(region="KR", llm=None, root=None):
     """모든 트렌드 수집기를 실행한다. 실패한 수집기는 경고로 남기고 나머지 결과는 유지한다.
 
-    llm이 있으면 전체 카테고리 인기 영상 제목·댓글에서 유행 표현 후보도 추출한다(tools/expression_extractor.py).
+    llm이 있으면 장르 검색 영상(또는 설정에 따라 인기 차트 영상)의 제목·댓글에서 유행 표현 후보도
+    추출한다(expression_source_videos, tools/expression_extractor.py). 네이버 글은 유행 표현이 아니라
+    포스팅 참고 자료로만 쓴다(tools/reference_posts.py).
     """
     from .common import ROOT, load
     rows, warnings, failed = [], [], []
@@ -106,10 +224,9 @@ def collect_trends(region="KR", llm=None, root=None):
         config = load((root or ROOT)/"config/trend_expressions.json") or {}
         if config.get("enabled", True):
             try:
-                videos = get_all_category_videos(region, config.get("video_limit", 50),
-                                                 config.get("comments_per_video", 10), config.get("category_id"),
-                                                 config.get("exclude_category_ids") or (),
-                                                 config.get("exclude_title_patterns") or ())
+                videos = expression_source_videos(region, config)
+                if not videos:
+                    warnings.append("No source videos for expression extraction; check search_queries.")
                 expressions, report = extract_expressions(videos, _expression_llm(llm, config), region, config)
                 rows.extend(expressions)
                 if report["dropped"]:

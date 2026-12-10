@@ -25,7 +25,8 @@
 - `tools/steam_collector.py` — Steam 게임 정보와 사용자 리뷰를 수집하거나 캐시에서 불러옵니다.
 - `tools/trend_collector.py` — YouTube 인기 영상과 유행 표현에서 트렌드 후보를 가져오고 정리합니다. Google 인기 검색어 수집기도 있지만 기본으로 꺼져 있습니다.
 - `config/trend_sources.json` — 쓸 트렌드 수집기를 켜고 끕니다(`google_trends`: false, `youtube_popular`: true).
-- `tools/expression_extractor.py` — YouTube 인기 영상(기본: 게임 카테고리) 제목·댓글에서 LLM이 유행 표현 후보를 제안하면, 근거 영상에 글자 그대로 있는지와 등장 영상 수를 Python으로 검증해 트렌드 후보(`expression_candidate`)로 만듭니다.
+- `tools/reference_posts.py` — 네이버 카페·블로그(NAVER API HUB) 후기·추천 글의 제목과 본문 요약을 모아 거른 뒤 포스팅 초안 LLM에 참고 글로 넘기고, 초안이 참고 글을 그대로 옮겼는지 검사합니다.
+- `tools/expression_extractor.py` — YouTube 장르 검색 영상(기본: 타워 디펜스 등, 설정으로 인기 차트로 변경 가능) 제목·댓글에서 LLM이 유행 표현 후보를 제안하면, 근거 영상에 글자 그대로 있는지와 등장 영상 수를 Python으로 검증해 트렌드 후보(`expression_candidate`)로 만듭니다.
 - `tools/review_analyzer.py` — 리뷰의 VOC 범주와 감성을 분류하고 분석에 필요한 리뷰 데이터를 가공합니다.
 - `tools/keyword_ranker.py` — 트렌드 후보의 관련성 및 점수를 계산해 우선순위를 정합니다.
 - `tools/llm.py` — 설정된 LLM 제공자(OpenAI, Ollama, Bedrock 등)에 요청을 전달하는 공통 인터페이스입니다.
@@ -49,11 +50,12 @@
 - `config/marketing_draft.json` — 홍보 초안 작성 단계에서만 쓸 LLM 모델(provider별)과, 초안에 우선 쓸 유행 표현(`preferred_expressions`)입니다. 트렌드 평가 등 나머지 단계는 기본 모델을 씁니다.
 - `config/review_sampling.json` — VOC 표본에서 뺄 짧은 리뷰 기준(`min_text_chars`)과 게임별 비추천 최소 건수(`min_negative_per_game`)입니다.
 - `config/region_languages.json` — `--region` 국가 코드를 Steam 리뷰 언어 코드로 매핑합니다(예: KR → koreana). 마케팅 단계가 이 언어의 경쟁작 리뷰 분석을 지역 참고 자료로 넘깁니다.
-- `config/trend_expressions.json` — 유행 표현 추출 설정: 사용 여부, YouTube 카테고리(`category_id`, 20=게임, 24=엔터테인먼트, 비우면 전체), 영상 수, 영상당 댓글 수, LLM에 넘길 댓글 길이, 최소 등장 영상 수, 최소 글자 수, 최대 후보 수, 이 단계 전용 LLM 모델(`llm_models`), 제외할 공식 영상(제목 패턴·카테고리)과 비속어 패턴입니다.
+- `config/trend_expressions.json` — 유행 표현 추출 설정: 사용 여부, 원자료(`video_source`: genre_search/popular), 장르 검색어(`search_queries`)·검색어당 영상 수·최근 며칠·제목 필터(`title_pattern`)·채널당 최대 영상 수, 인기 차트용 YouTube 카테고리(`category_id`, 20=게임, 24=엔터테인먼트, 비우면 전체), 영상 수, 영상당 댓글 수, LLM에 넘길 댓글 길이, 최소 등장 영상 수, 최소 글자 수, 최대 후보 수, 이 단계 전용 LLM 모델(`llm_models`), 제외할 공식 영상(제목 패턴·카테고리)과 비속어 패턴입니다.
+- `config/reference_posts.json` — 네이버 참고 글(포스팅 초안용) 설정: 사용 여부, 검색어, 카페·블로그 종류, 검색어당 개수, 정렬(sim/date), 합계 상한, 본문 요약 길이, 복사 판정 글자 수(`min_copy_chars`), 제외 패턴입니다.
 
 ## 공통 규격 (`schemas/`, `examples/`)
 
-- `schemas/*.schema.json` — `python -m tools.schemas export`로 생성한 JSON Schema (common_insight, customer, market, trends, marketing).
+- `schemas/*.schema.json` — `python -m tools.schemas export`로 생성한 JSON Schema (common_insight, customer, market, trends, references, marketing).
 - `examples/customer_insight.example.json` — 팀원 Customer Agent 결과 형식의 Mock(demo: true). 데모 실행 시 사용됩니다.
 - `examples/market_insight.example.json` — Market Agent 데모 결과 예시입니다.
 
@@ -75,7 +77,7 @@
 - `outputs/market_insight.json` — 게임별 통계, VOC 분석, 근거와 시장 기회를 담은 시장 분석 결과입니다.
 - `outputs/marketing_report.json` — 트렌드 평가 점수, 근거 및 추천 마케팅 전략을 담은 보고서입니다.
 - `outputs/sns_posts.json` — Instagram, X, Steam 등 채널별 게시물 초안입니다.
-- `outputs/shared/` — local 저장소 백엔드의 공유 결과(customer, market, trends, marketing). Git에서 제외됩니다.
+- `outputs/shared/` — local 저장소 백엔드의 공유 결과(customer, market, trends, references, marketing). Git에서 제외됩니다.
 
 ## 데모 데이터와 결과
 

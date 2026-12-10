@@ -1,19 +1,21 @@
-"""전체 카테고리 인기 영상의 제목·댓글에서 유행 표현 후보를 뽑고, 근거를 Python으로 검증합니다.
+"""장르 검색(또는 인기 차트) 영상의 제목(·댓글)에서 유행 표현 후보를 뽑고, 근거를 Python으로 검증합니다.
 
 LLM은 표현과 근거 영상 ID를 제안만 한다. 수집한 영상에 없는 ID, 그 영상 제목·댓글에 글자 그대로
 나오지 않는 표현은 버린다. 등장 영상 수는 LLM 답이 아니라 Python이 전체 자료에서 다시 센다.
 결과는 '유행 표현 후보'이며 유행어로 확정하지 않는다.
 """
 import re
+from collections import Counter
 
 from .common import now
 
 EXTRACT_PROMPT = (
     "You find Korean internet slang, buzzwords, catchphrases and meme expressions that are trending right now, "
-    "using ONLY the supplied popular YouTube video titles and top comments. "
+    "using ONLY the supplied titles (YouTube videos about the game genre, or popular videos) "
+    "and any top comments. "
     "Pick short expressions (a word or short phrase) that are reused across several videos or are clearly a meme/"
     "catchphrase. Copy each expression EXACTLY as it appears in the text (a literal substring). "
-    "Exclude: people/celebrity/channel names, brand or product names, news events, politics, tragedies, "
+    "Exclude: people/celebrity/channel names, game titles, brand or product names, news events, politics, tragedies, "
     "profanity and vulgar slang (including the intensifier prefixes '개-' as in 개웃기네 and '존-' as in 존잘/존예, and 존나/ㅈㄴ), "
     "hate or harassment, and ordinary words that are not slang. "
     "Aim for about {target} candidates when the text supports it, ordered from most to least widely used; "
@@ -38,7 +40,7 @@ def _drop(report, expression, reason):
 
 
 def extract_expressions(videos, llm, region="KR", config=None):
-    """videos: get_all_category_videos 결과. 반환: (트렌드 후보 행 목록, {'proposed','dropped'})."""
+    """videos: expression_source_videos 결과(video_id, title, comments, 선택: source, url). 반환: (트렌드 후보 행 목록, {'proposed','dropped'})."""
     config = config or {}
     report = {"proposed": 0, "dropped": 0, "dropped_items": []}
     if not videos:
@@ -70,11 +72,12 @@ def extract_expressions(videos, llm, region="KR", config=None):
             _drop(report, expression, "not_in_cited_videos")   # 근거로 든 영상 어디에도 글자 그대로 없음
             continue
         evidence = []
-        for video in videos:                # 등장 영상 수는 전체 자료에서 다시 센다
+        for video in videos:                # 등장 영상(글) 수는 전체 자료에서 다시 센다
             where = sorted({kind for kind, t in _texts(video) if key in _norm(t)})
             if where:
                 evidence.append({"video_id": video["video_id"], "title": video["title"], "matched_in": where,
-                                 "url": f"https://www.youtube.com/watch?v={video['video_id']}"})
+                                 "source": video.get("source", "youtube"),
+                                 "url": video.get("url") or f"https://www.youtube.com/watch?v={video['video_id']}"})
         if len(evidence) < min_videos:
             _drop(report, expression, f"in_{len(evidence)}_videos")
             continue
@@ -84,6 +87,8 @@ def extract_expressions(videos, llm, region="KR", config=None):
                      "popularity_raw": str(len(evidence)), "popularity_unit": "videos_containing",
                      "source_url": evidence[0]["url"], "meaning": str(item.get("meaning", "")),
                      "extracted_by_model": getattr(llm, "model", None),
+                     # source 이름은 표현 후보 구분용(Discord 등)으로 유지하고, 실제 근거 출처는 여기에 남긴다
+                     "evidence_sources": dict(sorted(Counter(e["source"] for e in evidence).items())),
                      "evidence": evidence[:5]})
     rows.sort(key=lambda r: -int(r["popularity_raw"]))
     return rows[:int(config.get("max_expressions", 20))], report
