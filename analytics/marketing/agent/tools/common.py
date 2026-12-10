@@ -25,10 +25,11 @@ def save(path, value):
 def http(url, params=None, payload=None, headers=None, retries=2, timeout=30):
     if params:
         url += ("&" if "?" in url else "?") + urllib.parse.urlencode(params)
-    data = None if payload is None else json.dumps(payload).encode()
+    # 한글을 \uXXXX로 바꾸면 본문이 약 1.6배 커져 Discord가 413을 낸 적이 있어 UTF-8 그대로 보낸다
+    data = None if payload is None else json.dumps(payload, ensure_ascii=False).encode("utf-8")
     request = urllib.request.Request(url, data=data, headers={
         "User-Agent": "GamePulseResearch/1.0",
-        **({"Content-Type": "application/json"} if data else {}),
+        **({"Content-Type": "application/json; charset=utf-8"} if data else {}),
         **(headers or {})
     })
     for attempt in range(retries + 1):

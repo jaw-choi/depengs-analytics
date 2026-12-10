@@ -1,8 +1,21 @@
 {
   "enabled": true,
+  "video_source": "genre_search",
+  "search_queries": ["타워 디펜스", "디펜스 게임", "랜덤 디펜스"],
+  "videos_per_query": 50,
+  "published_within_days": 30,
+  "search_language": "ko",
+  "title_pattern": "[가-힣]",
+  "max_per_channel": 2,
+  "naver": {
+    "enabled": false,
+    "kinds": ["cafearticle", "blog"],
+    "per_query": 100,
+    "sort": "date"
+  },
   "category_id": "20",
-  "video_limit": 50,
-  "comments_per_video": 20,
+  "video_limit": 150,
+  "comments_per_video": 0,
   "comment_chars": 200,
   "min_videos": 1,
   "min_expression_chars": 2,

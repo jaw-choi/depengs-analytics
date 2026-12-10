@@ -4,7 +4,8 @@ from unittest.mock import patch
 
 from tools.expression_extractor import extract_expressions
 from tools.schemas import validate
-from tools.trend_collector import build_trend_report, collect_trends, get_all_category_videos
+from tools.trend_collector import (build_trend_report, collect_trends, expression_source_videos,
+                                   get_all_category_videos, search_genre_videos, search_naver_titles)
 
 VIDEOS = [
     {"video_id": "v1", "title": "셰프의 킥 넣어봤습니다", "comments": ["이게 바로 셰프의 킥", "ㄹㅇ 맛있겠다"]},
@@ -75,6 +76,58 @@ class YouTubeCollectorTests(unittest.TestCase):
             get_all_category_videos("KR", 50, 0, category_id="24")
         self.assertEqual(self.calls[-1][1]["videoCategoryId"], "24")
 
+    def fake_search_json(self, url, params):
+        self.calls.append((url, params))
+        if url.endswith("/search"):
+            ids = {"타워 디펜스": ["a", "b", "e"], "디펜스 게임": ["b", "c", "d", "f"]}[params["q"]]   # b는 두 검색어에 중복
+            return {"items": [{"id": {"videoId": i}} for i in ids]}
+        if url.endswith("/videos"):
+            return {"items": [{"id": "a", "snippet": {"title": "타워 디펜스 꿀잼", "categoryId": "20"}, "statistics": {"viewCount": "5"}},
+                              {"id": "b", "snippet": {"title": "신작 디펜스 Trailer", "categoryId": "20"}, "statistics": {}},
+                              {"id": "c", "snippet": {"title": "디펜스 운빨 레전드", "categoryId": "20", "channelId": "ch"}, "statistics": {}},
+                              {"id": "e", "snippet": {"title": "TOILET TOWER DEFENSE", "categoryId": "20"}, "statistics": {}},
+                              {"id": "d", "snippet": {"title": "가족 디펜스 2화", "categoryId": "20", "channelId": "ch"}, "statistics": {}},
+                              {"id": "f", "snippet": {"title": "가족 디펜스 3화", "categoryId": "20", "channelId": "ch"}, "statistics": {}}]}
+        return {"items": [{"snippet": {"topLevelComment": {"snippet": {"textDisplay": "운빨겜"}}}}]}
+
+    def test_genre_search_dedupes_filters_official_and_fetches_comments(self):
+        self.calls = []
+        with patch.dict("os.environ", {"YOUTUBE_API_KEY": "k"}), \
+             patch("tools.trend_collector.get_json", side_effect=self.fake_search_json):
+            videos = search_genre_videos("KR", ["타워 디펜스", "디펜스 게임"], per_query=10, comments_per_video=3,
+                                         published_within_days=30, exclude_patterns=["trailer"],
+                                         title_pattern="[가-힣]", max_per_channel=2)
+        searches = [p for u, p in self.calls if u.endswith("/search")]
+        self.assertEqual([p["q"] for p in searches], ["타워 디펜스", "디펜스 게임"])
+        self.assertEqual((searches[0]["order"], searches[0]["type"], searches[0]["regionCode"]), ("viewCount", "video", "KR"))
+        self.assertTrue(searches[0]["publishedAfter"].endswith("Z"))
+        lookup = next(p for u, p in self.calls if u.endswith("/videos"))
+        self.assertEqual(lookup["id"], "a,b,e,c,d,f")                     # 중복 제거, 순서 유지
+        # 트레일러(b)·한글 없는 제목(e)·같은 채널 3번째 영상(f)은 빠지고 댓글도 받지 않음
+        self.assertEqual([(v["video_id"], v["query"]) for v in videos],
+                         [("a", "타워 디펜스"), ("c", "디펜스 게임"), ("d", "디펜스 게임")])
+        self.assertEqual(videos[0]["comments"], ["운빨겜"])
+        self.assertEqual(sum(u.endswith("/commentThreads") for u, _ in self.calls), 3)
+        with patch.dict("os.environ", {"YOUTUBE_API_KEY": "k"}), \
+             patch("tools.trend_collector.get_json", side_effect=self.fake_search_json):
+            self.assertEqual(len(search_genre_videos("KR", ["타워 디펜스", "디펜스 게임"], limit=2, comments_per_video=0)), 2)
+
+    def test_genre_search_without_queries_or_key_makes_no_calls(self):
+        with patch("tools.trend_collector.get_json") as get:
+            with patch.dict("os.environ", {"YOUTUBE_API_KEY": "k"}):
+                self.assertEqual(search_genre_videos("KR", []), [])
+            with patch.dict("os.environ", {"YOUTUBE_API_KEY": ""}):
+                self.assertEqual(search_genre_videos("KR", ["타워 디펜스"]), [])
+            get.assert_not_called()
+
+    def test_expression_source_follows_config(self):
+        with patch("tools.trend_collector.search_genre_videos", return_value=["s"]) as search, \
+             patch("tools.trend_collector.get_all_category_videos", return_value=["p"]) as popular:
+            self.assertEqual(expression_source_videos("KR", {"search_queries": ["타워 디펜스"]}), ["s"])   # 기본: 장르 검색
+            self.assertEqual(search.call_args.args[1], ["타워 디펜스"])
+            self.assertEqual(expression_source_videos("KR", {"video_source": "popular", "category_id": "20"}), ["p"])
+            self.assertEqual(popular.call_args.kwargs["category_id"], "20")
+
     def test_google_trends_is_off_unless_enabled(self):
         import json, tempfile
         from pathlib import Path
@@ -96,14 +149,82 @@ class YouTubeCollectorTests(unittest.TestCase):
         with patch.dict("os.environ", {"YOUTUBE_API_KEY": "k"}), \
              patch("tools.trend_collector.get_trending_searches", return_value=[]), \
              patch("tools.trend_collector.get_popular_videos", return_value=[]), \
-             patch("tools.trend_collector.get_all_category_videos", return_value=VIDEOS):
+             patch("tools.trend_collector.expression_source_videos", return_value=VIDEOS):
             rows, warnings, failed = collect_trends("KR", llm=llm)
             self.assertEqual([r["trend_type"] for r in rows], ["expression_candidate"])
-            with patch("tools.trend_collector.get_all_category_videos", side_effect=RuntimeError("HTTP 403")):
+            with patch("tools.trend_collector.expression_source_videos", side_effect=RuntimeError("HTTP 403")):
                 rows, warnings, failed = collect_trends("KR", llm=llm)
             self.assertEqual((rows, failed), ([], ["extract_expressions"]))
             rows, _, _ = collect_trends("KR")                              # LLM 없으면 추출 안 함
             self.assertEqual(rows, [])
+
+
+class NaverTitleTests(unittest.TestCase):
+    def fake_http(self, url, params=None, headers=None, **_):
+        import json
+        self.calls.append((url, params, headers))
+        items = {"cafearticle": [{"title": "<b>랜덤 디펜스</b> 운빨 &quot;갓겜&quot;", "link": "https://cafe.naver.com/x/1"},
+                                 {"title": "Random Defense", "link": "https://cafe.naver.com/x/2"}],
+                 "blog": [{"title": "<b>랜덤 디펜스</b> 운빨 &quot;갓겜&quot;", "link": "https://blog.naver.com/y/1", "postdate": "20261209"},
+                          {"title": "시간순삭 디펜스 후기", "link": "https://blog.naver.com/y/2", "postdate": "20261208",
+                           "bloggername": "작성자"}]}
+        return json.dumps({"items": items[url.split("/")[-1].split(".")[0]]}).encode()
+
+    def test_cleans_dedupes_filters_and_sends_keys_as_headers(self):
+        self.calls = []
+        with patch.dict("os.environ", {"NAVER_CLIENT_ID": "id", "NAVER_CLIENT_SECRET": "sec"}), \
+             patch("tools.trend_collector.http", side_effect=self.fake_http):
+            rows = search_naver_titles(["랜덤 디펜스"], per_query=500, title_pattern="[가-힣]")
+        self.assertEqual([r["title"] for r in rows], ['랜덤 디펜스 운빨 "갓겜"', "시간순삭 디펜스 후기"])
+        self.assertEqual([r["source"] for r in rows], ["naver_cafe", "naver_blog"])
+        self.assertEqual(rows[1]["url"], "https://blog.naver.com/y/2")
+        self.assertNotIn("작성자", str(rows))                              # 작성자 정보는 담지 않음
+        url, params, headers = self.calls[0]
+        self.assertTrue(url.endswith("/v1/search/cafearticle.json"))
+        self.assertEqual((params["display"], params["sort"]), (100, "date"))  # 최대 100
+        self.assertEqual(headers, {"X-Naver-Client-Id": "id", "X-Naver-Client-Secret": "sec"})
+        self.assertNotIn("sec", str(params))                               # 키는 주소에 넣지 않음
+
+    def test_no_keys_makes_no_calls(self):
+        with patch.dict("os.environ", {"NAVER_CLIENT_ID": "", "NAVER_CLIENT_SECRET": ""}), \
+             patch("tools.trend_collector.http") as http:
+            self.assertEqual(search_naver_titles(["타워 디펜스"]), [])
+            http.assert_not_called()
+
+    def test_naver_titles_join_extraction_and_failure_keeps_youtube(self):
+        naver = [{"video_id": "naver_cafe-1", "title": "럭키비키 디펜스", "source": "naver_cafe",
+                  "url": "https://cafe.naver.com/x/1", "comments": []}]
+        llm = StubLLM({"expressions": [{"expression": "럭키비키", "meaning": "m", "video_ids": ["v3"]}]})
+        import json, tempfile
+        from pathlib import Path
+        from tools.common import ROOT, load
+        env = {"YOUTUBE_API_KEY": "k", "NAVER_CLIENT_ID": "id", "NAVER_CLIENT_SECRET": "sec"}
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        root = Path(directory.name)
+        (root / "config").mkdir()
+        config = load(ROOT / "config/trend_expressions.json")
+        config["naver"] = {**config.get("naver", {}), "enabled": True}       # 기본은 꺼짐, 여기서만 켬
+        (root / "config/trend_expressions.json").write_text(json.dumps(config, ensure_ascii=False), encoding="utf-8")
+        with patch.dict("os.environ", env), \
+             patch("tools.trend_collector.get_popular_videos", return_value=[]), \
+             patch("tools.trend_collector.expression_source_videos", return_value=VIDEOS), \
+             patch("tools.trend_collector.naver_source_titles", return_value=naver):
+            rows, _, failed = collect_trends("KR", llm=llm, root=root)
+            evidence = rows[0]["evidence"]
+            self.assertEqual([(e["source"], e["url"]) for e in evidence],
+                             [("youtube", "https://www.youtube.com/watch?v=v2"), ("youtube", "https://www.youtube.com/watch?v=v3"),
+                              ("naver_cafe", "https://cafe.naver.com/x/1")])
+            self.assertEqual(rows[0]["evidence_sources"], {"naver_cafe": 1, "youtube": 2})
+            self.assertEqual(rows[0]["source"], "youtube_expression")        # Discord 구분용 이름 유지
+            self.assertEqual(failed, [])
+            with patch("tools.trend_collector.naver_source_titles", side_effect=RuntimeError("HTTP 401")):
+                rows, warnings, failed = collect_trends("KR", llm=llm, root=root)
+            self.assertEqual(rows[0]["evidence_sources"], {"youtube": 2})    # 네이버 실패해도 YouTube로 계속
+            self.assertEqual(failed, ["search_naver_titles"])
+            self.assertIn("search_naver_titles failed: RuntimeError", warnings)
+            rows, warnings, _ = collect_trends("KR", llm=llm)               # 실제 설정(꺼짐): 네이버 호출 안 함
+            self.assertEqual(rows[0]["evidence_sources"], {"youtube": 2})
 
 
 class OfficialVideoFilterTests(unittest.TestCase):

@@ -354,6 +354,40 @@ class LivePathIntegrationTests(unittest.TestCase):
                     send_discord_report(market, stored, CUSTOMER, trends)
             post.assert_not_called()
 
+    def test_discord_413_splits_message_and_retries(self):
+        from tools.discord_sender import _post_embeds
+        sizes = []
+        def fake_http(url, payload=None, **_):
+            sizes.append(len(payload["embeds"]))
+            if len(payload["embeds"]) > 2:
+                raise RuntimeError("HTTP 413 at discord.com")
+        cards = [{"title": str(i)} for i in range(5)]
+        with patch("tools.discord_sender.http", side_effect=fake_http):
+            _post_embeds("https://discord.com/api/webhooks/1/t", cards)
+        self.assertEqual(sizes, [5, 2, 3, 1, 2])                         # 5 → 2 + 3 → (3 → 1 + 2)
+        with patch("tools.discord_sender.http", side_effect=RuntimeError("HTTP 413 at discord.com")):
+            with self.assertRaises(RuntimeError):                         # 카드 1개도 크면 오류
+                _post_embeds("https://discord.com/api/webhooks/1/t", cards[:1])
+        with patch("tools.discord_sender.http", side_effect=RuntimeError("HTTP 400 at discord.com")) as post:
+            with self.assertRaises(RuntimeError):                         # 413 외 오류는 나누지 않음
+                _post_embeds("https://discord.com/api/webhooks/1/t", cards)
+            self.assertEqual(post.call_count, 1)
+
+    def test_http_sends_korean_as_utf8(self):
+        from tools import common
+        captured = {}
+        class Response:
+            def __enter__(self): return self
+            def __exit__(self, *a): return False
+            def read(self): return b"{}"
+        def fake_urlopen(request, timeout=None):
+            captured["data"], captured["type"] = request.data, request.get_header("Content-type")
+            return Response()
+        with patch("urllib.request.urlopen", side_effect=fake_urlopen):
+            common.http("https://discord.com/api/webhooks/1/t", payload={"text": "한글"})
+        self.assertIn("한글".encode("utf-8"), captured["data"])
+        self.assertEqual(captured["type"], "application/json; charset=utf-8")
+
     def test_region_language_run_is_passed_as_regional_context(self):
         def reviews(app_id, limit, language):
             return [{**r, "language": "koreana" if language == "koreana" or i % 2 else "english"}

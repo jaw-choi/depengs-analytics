@@ -27,8 +27,9 @@ ASSESS_PROMPT = (
 
 
 EXPRESSION_PROMPT = (
-    "Review slang/expression candidates collected from titles and comments of popular Korean YouTube videos, "
-    "for use in a promotional post for the given upcoming game. These are not about the game topic; judge only "
+    "Review slang/expression candidates collected from titles and comments of Korean YouTube videos "
+    "(genre-search videos or popular videos), for use in a promotional post for the given upcoming game. "
+    "The candidates are not claims about this game; judge only "
     "whether each expression can be used naturally and safely in a positive game promo sentence. "
     "Return {'reviews':[{'candidate_id':integer,'keyword':string,'safe':boolean,'usable':0-100,'tone_fit':0-100,"
     "'duplicate_of':string|null,'meaning_check':string,'reason':string}]} with one review per candidate. "

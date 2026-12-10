@@ -61,7 +61,7 @@ python main.py --stage marketing --region KR --send-discord
 ### 2.4 비용·할당량 (1회 실행 기준, 대략)
 | 항목 | 사용량 |
 |---|---|
-| YouTube Data API | 게임 인기 영상 1 + 유행 표현용 영상 목록 1 + 댓글 최대 50 ≈ **52 units** (일일 한도 10,000) |
+| YouTube Data API | 게임 인기 영상 1 + 장르 검색 100×검색어 수(기본 3개 = 300) + 영상 정보 최대 3 + 댓글 0(기본, 제목만) ≈ **304 units** (일일 한도 10,000) |
 | 유행 표현 추출 LLM (gpt-4.1) | 입력 약 5만 자, **1회 약 $0.05~0.1** |
 | 나머지 LLM (gpt-4o-mini) | VOC 분류(8건씩 묶음), 시장 해석 1회, 트렌드 평가 1회, 홍보 초안 1회 |
 
@@ -95,7 +95,7 @@ python main.py --stage marketing --region KR --send-discord
 | 네이버 | 실시간 검색어 서비스 종료(2021), 데이터랩은 지정한 단어의 검색량만 제공 |
 
 **채택: YouTube 제목·댓글에서 유행 표현 추출** (`tools/expression_extractor.py`)
-1. YouTube 인기 영상 50개 + 영상당 상위 댓글을 수집 (작성자 정보는 받지 않음)
+1. 장르 검색어(`search_queries`: 타워 디펜스·디펜스 게임·랜덤 디펜스)로 최근 30일 영상을 조회수 순으로 찾아 최대 150개의 **제목**을 수집 (`comments_per_video`를 올리면 상위 댓글도 함께, 작성자 정보는 받지 않음). `video_source: "popular"`로 바꾸면 예전처럼 인기 차트 영상을 쓴다
 2. LLM이 유행 표현과 근거 영상 ID를 제안
 3. Python 검증: 근거 영상 제목·댓글에 글자 그대로 있는지, 전체 영상 중 몇 개에 나오는지 다시 세기, 비속어·최소 글자 수 검사
 4. 통과한 표현은 `expression_candidate` 후보로 기존 안전성·관련성 평가와 점수 계산을 거침
@@ -108,13 +108,20 @@ python main.py --stage marketing --region KR --send-discord
 | 3 | 엔터, **gpt-4.1** + 공식 영상(MV·티저 등) 제외 | 도파민, 개귀엽네, 삑사리, 텐션 — 평범한 단어 사라짐, 지어낸 근거 0건 | 댓글 증가, 비속어 제외 |
 | 4 | 엔터, **댓글 20**, "개-" 등 비속어 제외 | 레전드, 도파민, 텐션, 짬 — "짬"은 "짬뽕" 부분 일치 의심 | 최소 2글자 규칙 추가 |
 | 5 | 엔터, **최소 1개 영상** | 17개 통과: 동공 지진, 이불킥, 킹받게하는, 찐텐 등. **"존잘·존예" 통과** | "존-" 비속어 추가 차단 |
-| 6 | **게임(20)**, 최소 1개 영상 | 7개 통과: ㄷㄷ, 현기증, 감다살, 고봉밥, 고트, 찐텐, 쭈굴 | **게임 카테고리로 확정** |
+| 6 | **게임(20)**, 최소 1개 영상 | 7개 통과: ㄷㄷ, 현기증, 감다살, 고봉밥, 고트, 찐텐, 쭈굴 | 게임 카테고리로 확정 |
+| 7 | 게임(20), 2026-12-10 실행 | 방제, 인방 그 자체, 조리돌림, 회피기동 — **차트가 스트리머 방송 위주라 방송가 은어만 나옴**, 홍보에 쓸 만한 건 꿀잼·레전드·고트뿐 | **장르 검색으로 출처 변경** |
 
 **확정 설정** (`config/trend_expressions.json`)
 | 키 | 값 | 이유 |
 |---|---|---|
-| `category_id` | `"20"` (게임) | 엔터보다 개수는 적지만 게이머 표현이라 게임 홍보와 관련성이 높음 |
-| `comments_per_video` | 20 | 할당량은 그대로(영상당 1), 표현 다양성 증가 |
+| `video_source` | `"genre_search"` | 인기 차트는 방송 콘텐츠 위주라 우리 게임을 살 사람들의 말이 아님 (`"popular"`로 되돌릴 수 있음) |
+| `search_queries` | 타워 디펜스, 디펜스 게임, 랜덤 디펜스 | 장르로만 한정("스팀 디펜스 게임"은 할인·추천 영상이 섞여 제외). 검색어 1개당 할당량 100 units |
+| `videos_per_query` / `published_within_days` | 50 / 30 | 검색어당 영상 수(최대 50, 할당량은 개수와 무관하게 100), 최근 며칠 안의 영상만 (조회수 순). 아래 필터 후 `video_limit`(150)개까지 사용 |
+| `comments_per_video` | 0 (제목만) | 제목은 유튜버가 쓴 훅 문구라 홍보 문장에 바로 쓸 말이 많고, 댓글은 잡담·비속어·방송인 이야기가 섞임. 댓글을 끄면 댓글 할당량도 0 |
+| `title_pattern` | `"[가-힣]"` | 제목에 한글이 있는 영상만. 지역·언어 지정만으로는 "타워 디펜스" 검색 결과가 영어 Roblox 영상으로 채워짐 |
+| `max_per_channel` | 2 | 한 채널의 연재 영상(예: 같은 게임 시리즈 5편)이 자료를 독차지하지 않게 |
+| `naver.enabled` | `false` (보류) | 네이버 카페·블로그 글 제목을 같은 검색어로 모아 YouTube 제목과 함께 추출. `.env`의 `NAVER_CLIENT_ID`/`NAVER_CLIENT_SECRET` 필요. 2026-12-10 시험 시 오류 `024 Scope Status Invalid`(앱의 사용 API에 "검색" 미추가)로 보류 — developers.naver.com > 내 애플리케이션 > API 설정 > 사용 API에 "검색" 추가 후 `true`로 켜고 `.env` 키 주석 해제 |
+| `category_id` | `"20"` (게임) | `video_source: "popular"`일 때만 사용 |
 | `min_videos` | 1 | 2일 때 "킹받네", "동공 지진" 같은 실제 유행어가 탈락 |
 | `min_expression_chars` | 2 | 한 글자는 다른 단어 속 부분 일치가 많음 |
 | `llm_models.openai` | `gpt-4.1` | gpt-4o-mini는 "평범한 단어 제외" 지시를 지키지 못함 |
@@ -136,6 +143,7 @@ python main.py --stage marketing --region KR --send-discord
 | `Require 1 <= sample <= limit <= 1000` | `--sample`이 `--limit`보다 큼 | `--sample` ≤ `--limit`로 조정 |
 | `--language other than all is a separate comparison run: use it with --stage market` | 언어 지정 실행을 marketing과 함께 돌림 | `--stage market --language koreana`로 따로 실행 |
 | `Discord requires real marketing report` | `--demo` 또는 `--stage market`에 `--send-discord` | 실제 marketing 실행에서만 사용 |
+| `Failed: Discord delivery: RuntimeError: HTTP 413` | 메시지 하나가 Discord에 비해 너무 큼(언어별 시장 분석이 늘어 시장분석 메시지가 커짐) | 2026-12-10 수정: 본문을 UTF-8로 보내고(약 40% 감소), 413이면 카드 묶음을 반으로 나눠 자동 재전송. 초안은 저장돼 있으니 `--stage discord`로 다시 보냄 |
 
 ### 4.2 market 단계
 | 메시지 | 원인 | 해결 |

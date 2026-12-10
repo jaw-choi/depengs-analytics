@@ -75,7 +75,7 @@ flowchart LR
 flowchart LR
     subgraph SRC[외부 데이터]
         STEAM[Steam 게임 정보·리뷰<br/>경쟁작 3종]
-        YT[YouTube 인기 영상·댓글<br/>KR, 게임 카테고리]
+        YT[YouTube 인기 영상 제목 · 장르 검색 영상 댓글<br/>KR, 타워 디펜스 등]
         GI[자사 게임 정보<br/>config/game_info.json]
     end
 
@@ -199,6 +199,7 @@ VOC 분류 카테고리: Difficulty, Balance, Strategy, Progression, Replayabili
 |---|---|---|
 | Google Trends Trending Now | 최근 급상승 검색어 | **사용 안 함**: 뉴스·사건 키워드 위주라 게임 홍보와 무관. `config/trend_sources.json`의 `google_trends`로 다시 켤 수 있음 |
 | YouTube Data API | 게임 인기 영상 제목 | videos.list, mostPopular, regionCode, category 20 |
+| YouTube Data API | 유행 표현 원자료(장르 검색 영상 제목·댓글) | search.list(q, order=viewCount, publishedAfter), videos.list, commentThreads.list |
 | 추가 확장 | 댓글, 밈, 네이버 데이터랩 | 시간 여유 시 |
 
 인기 검색어와 실제 유행어를 구분한다. 영상 제목에서 추출한 표현은 후보일 뿐이며 유행어로 확정하지 않는다. 수집 시점, 지역(KR 기본), 출처 URL, 원본 인기도를 저장한다. RSS 실패 시 경고를 기록하고 검증된 실제 데이터를 캐시로 입력한다. 48시간 이상 지난 수집 후보는 제외한다.
@@ -234,7 +235,7 @@ Score = 0.5 × 관련성 + 0.3 × 인기도 + 0.2 × 고객 니즈 적합성.
 - 후순위: Streamlit, Strands Tool calling, Docker, ECR, EKS, Grafana
 
 ```text
-game-marketing-agent/
+analytics/marketing/agent/
 ├── agents/
 │   ├── market_agent.py
 │   └── marketing_agent.py
