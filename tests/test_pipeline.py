@@ -132,3 +132,47 @@ class UnitTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def test_summarize_voc_counts_distinct_reviews():
+    from tools.review_analyzer import summarize_voc
+    labels = [{"app_id": 1, "review_id": "a", "category": "Balance", "sentiment": "negative"},
+              {"app_id": 1, "review_id": "a", "category": "Balance", "sentiment": "negative"},
+              {"app_id": 1, "review_id": "b", "category": "Balance", "sentiment": "negative"}]
+    assert summarize_voc(labels)[0]["review_count"] == 2
+
+
+def test_playtime_stats_report_missing_and_small_groups():
+    from tools.review_analyzer import calculate_review_stats
+    rows = [{"app_id": 1, "recommended": True, "playtime_minutes": 30}] * 3 + \
+           [{"app_id": 1, "recommended": False, "playtime_minutes": None}]
+    stats = calculate_review_stats(rows)[0]
+    assert stats["playtime_missing_n"] == 1
+    assert stats["playtime_groups"] == [{"group": "<1h", "n": 3, "recommendation_pct": 100.0, "small_sample": True}]
+
+
+def test_evidence_pool_covers_every_game_with_negatives():
+    from agents.market_agent import evidence_pool
+    selected = [{"app_id": app, "review_id": f"{app}-{i}", "recommended": i % 3 != 0, "text": "x" * (10 + i),
+                 "playtime_minutes": 120, "language": "english"} for app in (1, 2, 3) for i in range(30)]
+    pool = evidence_pool(selected, [], per_game=6)
+    assert {r["app_id"] for r in pool} == {1, 2, 3}
+    assert all(sum(not r["recommended"] for r in pool if r["app_id"] == app) == 3 for app in (1, 2, 3))
+
+
+def test_positioning_and_hypotheses_drop_bad_ids():
+    from agents.market_agent import clean_positioning, convert_llm_hypotheses
+    selected = [{"app_id": 1, "review_id": "r1"}]
+    games = [{"app_id": 1}]
+    result = {"positioning": [{"app_id": 1, "store_message": "s", "observed_feedback": "o", "match": "partial",
+                               "evidence": [{"app_id": 1, "review_id": "r1"}, {"app_id": 1, "review_id": "fake"}]},
+                              {"app_id": 9, "match": "match"}, {"app_id": 1, "match": "maybe"}],
+              "hypotheses": [{"category": "Balance", "sentiment": "negative", "finding": "f", "depengs_fit": "합성",
+                              "recommendation": "설문", "evidence": [{"app_id": 1, "review_id": "r1"}]}]}
+    report = {}
+    rows = clean_positioning(result, selected, games, report)
+    assert rows == [{"app_id": 1, "store_message": "s", "observed_feedback": "o", "match": "partial",
+                     "evidence": [{"app_id": 1, "review_id": "r1"}]}]
+    insights = convert_llm_hypotheses(result, selected, {"Balance": "밸런스"}, report)
+    assert insights[0]["recommendation"] == "[depengs 연결] 합성 / [검증] 설문"
+    assert report["dropped_evidence"] == 1 and report["dropped_positioning"] == 2

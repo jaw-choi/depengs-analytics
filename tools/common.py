@@ -22,7 +22,7 @@ def save(path, value):
     temp.write_text(json.dumps(value, ensure_ascii=False, indent=2), encoding="utf-8")
     temp.replace(path)
 
-def http(url, params=None, payload=None, headers=None, retries=2):
+def http(url, params=None, payload=None, headers=None, retries=2, timeout=30):
     if params:
         url += ("&" if "?" in url else "?") + urllib.parse.urlencode(params)
     data = None if payload is None else json.dumps(payload).encode()
@@ -33,7 +33,7 @@ def http(url, params=None, payload=None, headers=None, retries=2):
     })
     for attempt in range(retries + 1):
         try:
-            with urllib.request.urlopen(request, timeout=30) as response:
+            with urllib.request.urlopen(request, timeout=timeout) as response:
                 return response.read()
         except urllib.error.HTTPError as exc:
             if exc.code not in (429, 500, 502, 503, 504) or attempt == retries:

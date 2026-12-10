@@ -15,6 +15,82 @@ MIN_MENTIONS = 2      # 규칙 기반 인사이트로 올릴 최소 언급 리�
 TOP_PER_SIDE = 3      # 게임별 강점/약점 각각 최대 개수
 
 
+EVIDENCE_PER_GAME = 16      # reviews per game shown to the LLM as quotable evidence
+EVIDENCE_NEGATIVE_SHARE = 0.5
+MATCH_VALUES = {"match", "partial", "mismatch"}
+
+
+def evidence_pool(selected, labels, per_game=EVIDENCE_PER_GAME):
+    """Pick reviews the LLM may cite: balanced per game, half not-recommended, labelled reviews first.
+
+    The old payload took the first 20 sampled reviews, which in practice were all from one game.
+    """
+    by_review = defaultdict(list)
+    for label in labels:
+        by_review[(label["app_id"], str(label["review_id"]))].append(f"{label['category']}/{label['sentiment']}")
+    pool = []
+    for app_id in sorted({r["app_id"] for r in selected}):
+        rows = [r for r in selected if r["app_id"] == app_id]
+        rows.sort(key=lambda r: (not by_review.get((app_id, str(r["review_id"]))), -len(r.get("text") or "")))
+        negatives = [r for r in rows if not r["recommended"]][:int(per_game * EVIDENCE_NEGATIVE_SHARE)]
+        positives = [r for r in rows if r["recommended"]][:per_game - len(negatives)]
+        for r in negatives + positives:
+            minutes = r.get("playtime_minutes")
+            pool.append({"app_id": app_id, "review_id": str(r["review_id"]), "recommended": bool(r["recommended"]),
+                         "playtime_hours": round(minutes / 60, 1) if isinstance(minutes, (int, float)) else None,
+                         "language": r.get("language"), "labels": by_review.get((app_id, str(r["review_id"])), []),
+                         "text": (r.get("text") or "")[:400]})
+    return pool
+
+
+def _valid_evidence(items, valid, report):
+    evidence = []
+    for ev in items or []:
+        try:
+            pair = (int(ev["app_id"]), str(ev["review_id"]))
+        except (KeyError, TypeError, ValueError):
+            pair = None
+        if pair not in valid:
+            report["dropped_evidence"] = report.get("dropped_evidence", 0) + 1
+            continue
+        evidence.append({"app_id": pair[0], "review_id": pair[1]})
+    return evidence
+
+
+def clean_positioning(result, selected, games, report=None):
+    """Keep positioning rows about known games with a valid match value; drop review IDs not in the sample."""
+    report = {} if report is None else report
+    valid = {(r["app_id"], str(r["review_id"])) for r in selected}
+    app_ids = {g["app_id"] for g in games}
+    rows = []
+    for item in result.get("positioning") or []:
+        try:
+            app_id = int(item.get("app_id"))
+        except (AttributeError, TypeError, ValueError):
+            continue
+        if app_id not in app_ids or item.get("match") not in MATCH_VALUES:
+            report["dropped_positioning"] = report.get("dropped_positioning", 0) + 1
+            continue
+        rows.append({"app_id": app_id, "store_message": str(item.get("store_message", "")),
+                     "observed_feedback": str(item.get("observed_feedback", "")), "match": item["match"],
+                     "evidence": _valid_evidence(item.get("evidence"), valid, report)})
+    return rows
+
+
+def clean_playtime_findings(result, statistics):
+    """Keep playtime findings only for games that have playtime statistics."""
+    known = {row["app_id"] for row in statistics if row.get("playtime_groups")}
+    rows = []
+    for item in result.get("playtime_findings") or []:
+        try:
+            app_id = int(item.get("app_id"))
+        except (AttributeError, TypeError, ValueError):
+            continue
+        if app_id in known and item.get("finding"):
+            rows.append({"app_id": app_id, "finding": str(item["finding"])})
+    return rows
+
+
 def _pct(part, whole):
     return round(100 * part / whole, 2) if whole else None
 
@@ -62,6 +138,12 @@ def build_voc_insights(games, rows, selected, labels, categories):
     return insights
 
 
+def _hypothesis_recommendation(item):
+    """Validation method, prefixed with how the hypothesis relates to depengs (the insight schema has no extra field)."""
+    fit, method = str(item.get("depengs_fit") or "").strip(), str(item.get("recommendation") or "").strip()
+    return f"[depengs 연결] {fit} / [검증] {method}" if fit else method
+
+
 def convert_llm_hypotheses(result, selected, categories, report=None):
     """LLM이 제시한 시장 가설을 공통 insight로 변환한다.
 
@@ -69,7 +151,8 @@ def convert_llm_hypotheses(result, selected, categories, report=None):
     통째로 버린다. 버린 건수는 report(dict)에 남긴다.
     """
     report = {} if report is None else report
-    report.update(dropped_evidence=0, dropped_hypotheses=0)
+    report.setdefault("dropped_evidence", 0)
+    report.setdefault("dropped_hypotheses", 0)
     valid = {(r["app_id"], str(r["review_id"])) for r in selected}
     insights = []
     for item in result.get("hypotheses") or []:
@@ -93,7 +176,7 @@ def convert_llm_hypotheses(result, selected, categories, report=None):
         insights.append({"insight_id": f"mkt-hyp-{n:02d}", "source_type": "competitor_review",
                          "category": item["category"], "sentiment": item.get("sentiment", "neutral"),
                          "finding": str(item["finding"]), "evidence": evidence,
-                         "recommendation": str(item.get("recommendation", "")), "marketing_eligible": False})
+                         "recommendation": _hypothesis_recommendation(item), "marketing_eligible": False})
     return insights
 
 
@@ -198,15 +281,24 @@ class MarketIntelligenceAgent:
             metrics["positioning"] = []
         else:
             prompt = (root/"prompts/market_prompt.txt").read_text(encoding="utf-8")
-            result = self.llm.json(prompt, {
+            game_info = load(root/"config/game_info.json") or {}
+            # Only the synthesis step uses the model in config/market_analysis.json; VOC labelling keeps the default.
+            from tools.llm import step_llm
+            analysis_config = load(root/"config/market_analysis.json") if (root/"config/market_analysis.json").exists() else {}
+            result = step_llm(self.llm, analysis_config.get("llm_models")).json(prompt, {
+                "review_language_filter": language or "all",
                 "categories": categories,
                 "games": [{k: g.get(k) for k in ("app_id", "name", "description", "genres", "price", "release_date")} for g in games],
-                "statistics": statistics, "voc_summary": metrics["voc_summary"], "voc_by_game": metrics["voc_by_game"],
+                "statistics": statistics, "voc_sample_by_game": metrics["voc_sample_by_game"],
+                "voc_summary": metrics["voc_summary"], "voc_by_game": metrics["voc_by_game"],
                 "language_analysis": language_analysis, "computed_insights": insights,
-                "review_evidence": [{"app_id": r["app_id"], "review_id": r["review_id"], "text": r["text"][:500]} for r in selected[:20]]})
+                "our_game": {k: game_info.get(k) for k in ("game_name", "one_liner", "genre", "release_status",
+                                                            "verified_features", "planned_features")},
+                "review_evidence": evidence_pool(selected, labels)})
             summary = str(result.get("summary", ""))
-            metrics["positioning"] = result.get("positioning", [])
             hypothesis_quality = {}
+            metrics["positioning"] = clean_positioning(result, selected, games, hypothesis_quality)
+            metrics["playtime_findings"] = clean_playtime_findings(result, statistics)
             insights += convert_llm_hypotheses(result, selected, categories, hypothesis_quality)
             metrics["hypothesis_quality"] = hypothesis_quality
             limitations += [str(x) for x in result.get("limitations", [])]

@@ -33,7 +33,7 @@ class LLM:
                 headers = {}
             response = json.loads(http(url, payload={"model": self.model, "messages": [
                 {"role": "system", "content": system}, {"role": "user", "content": user}],
-                "temperature": 0.2, "response_format": {"type": "json_object"}}, headers=headers))
+                "temperature": 0.2, "response_format": {"type": "json_object"}}, headers=headers, timeout=120))
             content = response["choices"][0]["message"]["content"]
         content = content.strip()
         if content.startswith("```"):
@@ -42,3 +42,11 @@ class LLM:
         if not isinstance(result, dict):
             raise ValueError("Expected JSON object")
         return result
+
+
+def step_llm(llm, models):
+    """한 단계에서만 다른 모델을 쓴다. models는 {provider: model}. 지정이 없으면 기본 LLM 그대로."""
+    model = (models or {}).get(getattr(llm, "provider", None))
+    if not model or not isinstance(llm, LLM) or model == llm.model:
+        return llm
+    return LLM(llm.provider, model)

@@ -14,6 +14,9 @@ def clean_reviews(rows):
         unique[(row["app_id"], row["review_id"])] = row
     return list(unique.values())
 
+PLAYTIME_MIN_GROUP = 10
+
+
 def calculate_review_stats(rows):
     by_game = defaultdict(list)
     for row in rows:
@@ -32,7 +35,11 @@ def calculate_review_stats(rows):
             "recommendation_pct": round(100 * sum(r["recommended"] for r in group)/len(group), 2),
             "median_playtime_minutes": median(times) if times else None,
             "playtime_known_n": len(times),
-            "playtime_groups": [{"group": b, "n": len(bins[b]), "recommendation_pct": round(100*sum(bins[b])/len(bins[b]), 2)} for b in ["<1h", "1-5h", "5-20h", "20h+"] if bins[b]]})
+            "playtime_missing_n": len(group) - len(times),
+            # small_sample: fewer than PLAYTIME_MIN_GROUP reviews, too few to compare against other groups.
+            "playtime_groups": [{"group": b, "n": len(bins[b]), "recommendation_pct": round(100*sum(bins[b])/len(bins[b]), 2),
+                                 "small_sample": len(bins[b]) < PLAYTIME_MIN_GROUP}
+                                for b in ["<1h", "1-5h", "5-20h", "20h+"] if bins[b]]})
     return result
 
 def text_length(text):
@@ -178,10 +185,14 @@ def classify_review_voc(rows, categories, llm=None, demo=False, quality=None):
     return list({tuple(x.values()):x for x in results}.values())
 
 def summarize_voc(labels):
-    counts = Counter((r["category"], r["sentiment"]) for r in labels)
-    return [{"category": c, "sentiment": s, "review_count": n,
-             "evidence": [{"app_id":r["app_id"], "review_id":r["review_id"]} for r in labels if r["category"]==c and r["sentiment"]==s][:5]}
-            for (c,s),n in counts.most_common()]
+    """Category x sentiment counts of distinct reviews (a review labelled twice the same way counts once)."""
+    reviews = defaultdict(dict)
+    for r in labels:
+        reviews[(r["category"], r["sentiment"])].setdefault((r["app_id"], str(r["review_id"])), r)
+    ordered = sorted(reviews.items(), key=lambda item: (-len(item[1]), item[0]))
+    return [{"category": c, "sentiment": s, "review_count": len(rows),
+             "evidence": [{"app_id": r["app_id"], "review_id": r["review_id"]} for r in list(rows.values())[:5]]}
+            for (c, s), rows in ordered]
 
 def write_csv(path, rows, fields):
     Path(path).parent.mkdir(parents=True, exist_ok=True)
