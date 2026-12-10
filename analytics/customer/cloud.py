@@ -16,7 +16,7 @@ from google.oauth2.credentials import Credentials
 
 from .aws_io import BUCKET, BUCKET_OWNER, publish_report
 from . import play_digest
-from .forms_io import FormsCollector, SCOPES
+from .forms_io import FormsCollector, FormsError, SCOPES
 from .insight_ai import BedrockAnalyzer
 from .pipeline import generate_report
 from .survey import load_mapping
@@ -197,4 +197,8 @@ def handler(event, context):
         raise ValueError("unknown pipeline action")
     except Exception as exc:
         # Do not leak provider response bodies, OAuth data or survey text to execution logs.
+        # FormsError messages are fixed strings written in this package (no provider bodies or
+        # tokens), so they are kept: e.g. "survey schema changed" tells the operator what to fix.
+        if isinstance(exc, FormsError):
+            raise RuntimeError(f"customer stage failed: FormsError: {exc}"[:300]) from None
         raise RuntimeError(f"customer stage failed: {type(exc).__name__}") from None

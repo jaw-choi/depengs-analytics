@@ -89,3 +89,14 @@ def test_today_token_resolves_in_kst_and_keeps_31_day_limit():
     # Explicit manual dates are never changed.
     manual = {"start_date": "2026-12-09", "end_date": "2026-12-10"}
     assert cloud.resolve_request(manual, far) == manual
+
+
+def test_forms_error_message_is_kept_but_other_errors_are_hidden(monkeypatch):
+    from analytics.customer.forms_io import FormsError
+    monkeypatch.setattr(cloud, "prepare", Mock(side_effect=FormsError("survey schema changed; review question mapping before aggregation")))
+    with pytest.raises(RuntimeError, match="survey schema changed"):
+        cloud.handler({"action": "prepare", "request": {}}, None)
+    monkeypatch.setattr(cloud, "prepare", Mock(side_effect=ValueError("secret provider body")))
+    with pytest.raises(RuntimeError) as err:
+        cloud.handler({"action": "prepare", "request": {}}, None)
+    assert "secret provider body" not in str(err.value)

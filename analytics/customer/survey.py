@@ -37,7 +37,12 @@ def validate_mapping(schema, mapping):
         if "questionItem" in item:
             observed.append(item["questionItem"]["question"]["questionId"])
         observed.extend(q["questionId"] for q in item.get("questionGroupItem", {}).get("questions", []))
-    mapped = [q for f in mapping["fields"] for q in f["question_ids"]]
+    # retired: 폼에서 지운 문항. 예전 응답의 답은 읽지만 현재 폼에는 없어야 한다.
+    active = [f for f in mapping["fields"] if not f.get("retired")]
+    mapped = [q for f in active for q in f["question_ids"]]
+    retired_ids = {q for f in mapping["fields"] if f.get("retired") for q in f["question_ids"]}
+    if retired_ids & set(observed):
+        raise FormsError("retired question is still in the form; update the mapping")
     paths = [f["path"] for f in mapping["fields"]]
     if len(mapped) != len(set(mapped)) or set(observed) != set(mapped) or len(observed) != len(mapped):
         raise FormsError("survey question IDs must be mapped exactly once")

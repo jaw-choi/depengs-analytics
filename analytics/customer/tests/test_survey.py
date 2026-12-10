@@ -1,3 +1,4 @@
+import pytest
 from copy import deepcopy
 import json
 from pathlib import Path
@@ -219,3 +220,32 @@ def test_cli_offline_collection_and_manifest(tmp_path, snapshot):
     assert len(runs) == 1
     assert json.loads((runs[0] / "manifest.json").read_text())["status"] == "complete"
     validate_report(json.loads((runs[0] / "customer_insight.survey.json").read_text(encoding="utf-8")))
+
+
+def test_retired_question_is_excluded_from_schema_check_but_old_answers_still_read():
+    import copy
+    from analytics.customer import survey as sv
+    m = copy.deepcopy(sv.load_mapping())
+    target = next(f for f in m["fields"] if f["path"].endswith("gaming_days_last_week"))
+    assert target.get("retired") is True
+    qid = target["question_ids"][0]
+    # 현재 폼에는 없는 폐지 문항이 다시 폼에 나타나면 막는다
+    schema_items = []
+    for f in m["fields"]:
+        if f.get("retired"):
+            continue
+        for q in f["question_ids"]:
+            schema_items.append({"itemId": f["item_id"], "questionItem": {"question": {"questionId": q}}})
+    schema = {"formId": m["form_id"], "items": schema_items}
+    m["schema_fingerprint"] = sv.schema_fingerprint(schema)
+    sv.validate_mapping(schema, m)
+    bad = {"formId": m["form_id"], "items": schema_items + [{"itemId": "x", "questionItem": {"question": {"questionId": qid}}}]}
+    m2 = dict(m, schema_fingerprint=sv.schema_fingerprint(bad))
+    with pytest.raises(sv.FormsError):
+        sv.validate_mapping(bad, m2)
+    # 예전 응답(폐지 문항에 답함)은 그대로 정규화된다
+    snapshot = {"form_id": m["form_id"], "collected_at": "2026-12-10T00:00:00+00:00", "schema": schema,
+                "responses": [{"responseId": "r1", "lastSubmittedTime": "2026-12-09T10:00:00Z",
+                               "answers": {qid: {"questionId": qid, "textAnswers": {"answers": [{"value": "3~4일"}]}}}}]}
+    out = sv.normalize_snapshot(snapshot, m)
+    assert out["responses"][0]["fields"][target["path"]]["value"] == "3~4일"

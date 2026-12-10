@@ -1,10 +1,10 @@
 {
-  "mapping_version": "depengs-survey-v2.1-map-v1",
+  "mapping_version": "depengs-survey-v2.1-map-v2",
   "survey_version": "depengs-survey-v2.1",
   "form_id": "1uQsudh2tV33hwakdUx5IkbAbGuq4JSe88vQ9tv6riYQ",
-  "schema_fingerprint": "257d7569293174c53b6d00d4a5babacf80106f9fe6a3a62ceef0d15e2776b305",
+  "schema_fingerprint": "22e72e0ddcbd4de1a73c40b223fc3ade83832c60bb608f733e80368fd27f57dd",
   "question_blocks": 33,
-  "api_question_count": 54,
+  "api_question_count": 52,
   "logical_sections": 9,
   "physical_sections": 13,
   "fields": [
@@ -17,7 +17,7 @@
       ],
       "title": "최근 일주일 동안 며칠 정도 게임을 플레이했나요?",
       "row_title": null,
-      "required": true,
+      "required": false,
       "kind": "single",
       "options": [
         "0일",
@@ -25,7 +25,10 @@
         "3~4일",
         "5~7일"
       ],
-      "allow_other": false
+      "allow_other": false,
+      "retired": true,
+      "retired_on": "2026-12-10",
+      "retired_note": "2026-12-10 폼에서 삭제. 이전 응답의 답만 남아 있음"
     },
     {
       "path": "player_feedback.player_background.defense_experience",
@@ -52,7 +55,7 @@
       "question_ids": [
         "3c0fee74"
       ],
-      "title": "오늘 Tower Depengs를 얼마나 플레이했나요?",
+      "title": "이번 테스트에서 Tower Depengs를 얼마나 플레이했나요?",
       "row_title": null,
       "required": true,
       "kind": "single",
@@ -71,7 +74,7 @@
       "question_ids": [
         "3c9a84dc"
       ],
-      "title": "오늘 몇 판을 플레이했나요?",
+      "title": "이번 테스트에서 몇 판을 플레이했나요?",
       "row_title": null,
       "required": true,
       "kind": "single",
@@ -500,7 +503,10 @@
         "아직 플레이 중",
         "노말 모드를 플레이하지 않음"
       ],
-      "allow_other": false
+      "allow_other": false,
+      "legacy_options": [
+        "아직 플레이 중"
+      ]
     },
     {
       "path": "player_feedback.results_and_balance.reported_defeat_wave",
@@ -1348,7 +1354,7 @@
       "question_ids": [
         "02584322"
       ],
-      "title": "오늘 게임 플레이를 종료한 가장 큰 이유는 무엇인가요?",
+      "title": "게임 플레이를 종료한 가장 큰 이유는 무엇인가요?",
       "row_title": null,
       "required": true,
       "kind": "single",
@@ -1365,7 +1371,10 @@
         "버그 또는 성능 문제 때문에",
         "아직 플레이 중"
       ],
-      "allow_other": true
+      "allow_other": true,
+      "legacy_options": [
+        "아직 플레이 중"
+      ]
     },
     {
       "path": "player_feedback.open_feedback.fun_moment_themes",
@@ -1435,7 +1444,10 @@
       "required": false,
       "kind": "text",
       "options": [],
-      "allow_other": false
+      "allow_other": false,
+      "retired": true,
+      "retired_on": "2026-12-10",
+      "retired_note": "2026-12-10 폼에서 삭제. 이전 응답의 답만 남아 있음"
     }
   ],
   "limitations": [
@@ -1444,6 +1456,7 @@
     "테스트 ID·빌드 통합 입력은 원문 보관하며 자동 식별·분리하지 않습니다.",
     "미사용·미경험·미청취·해당 없음을 점수 평균에서 제외합니다.",
     "Q23 점수의 간격이 동일하다고 단정하지 말고 분포도 확인해야 합니다.",
-    "Google Forms API는 섹션 종료 이동 설정을 모두 노출하지 않으므로 경험 대상 조건으로 결측을 분류합니다."
+    "Google Forms API는 섹션 종료 이동 설정을 모두 노출하지 않으므로 경험 대상 조건으로 결측을 분류합니다.",
+    "2026-12-10 폼 수정: 문항 2개 삭제(gaming_days_last_week, test_id_and_build_raw → retired), 문구 3개 '오늘'→'이번 테스트에서', 선택지 '아직 플레이 중' 삭제(이전 응답 판독을 위해 options에는 유지, legacy_options로 표시)."
   ]
 }

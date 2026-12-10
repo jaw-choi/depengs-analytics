@@ -12,33 +12,6 @@
   "responderUri": "https://docs.google.com/forms/d/e/1FAIpQLScPr-VnX402ySNTppVfd79ps89jm345N25NTn1I-cuCJJbGgg/viewform",
   "items": [
     {
-      "itemId": "401ac9ab",
-      "title": "최근 일주일 동안 며칠 정도 게임을 플레이했나요?",
-      "questionItem": {
-        "question": {
-          "questionId": "181d67af",
-          "required": true,
-          "choiceQuestion": {
-            "type": "RADIO",
-            "options": [
-              {
-                "value": "0일"
-              },
-              {
-                "value": "1~2일"
-              },
-              {
-                "value": "3~4일"
-              },
-              {
-                "value": "5~7일"
-              }
-            ]
-          }
-        }
-      }
-    },
-    {
       "itemId": "734cbdbf",
       "title": "디펜스 게임을 얼마나 플레이해 보셨나요?",
       "questionItem": {
@@ -64,7 +37,7 @@
     },
     {
       "itemId": "1ccb23e2",
-      "title": "오늘 Tower Depengs를 얼마나 플레이했나요?",
+      "title": "이번 테스트에서 Tower Depengs를 얼마나 플레이했나요?",
       "questionItem": {
         "question": {
           "questionId": "3c0fee74",
@@ -91,7 +64,7 @@
     },
     {
       "itemId": "21ff789a",
-      "title": "오늘 몇 판을 플레이했나요?",
+      "title": "이번 테스트에서 몇 판을 플레이했나요?",
       "questionItem": {
         "question": {
           "questionId": "3c9a84dc",
@@ -386,10 +359,6 @@
               },
               {
                 "value": "중도 종료",
-                "goToSectionId": "26b1ac64"
-              },
-              {
-                "value": "아직 플레이 중",
                 "goToSectionId": "26b1ac64"
               },
               {
@@ -1071,7 +1040,7 @@
     },
     {
       "itemId": "713aa06b",
-      "title": "오늘 게임 플레이를 종료한 가장 큰 이유는 무엇인가요?",
+      "title": "게임 플레이를 종료한 가장 큰 이유는 무엇인가요?",
       "questionItem": {
         "question": {
           "questionId": "02584322",
@@ -1108,9 +1077,6 @@
               },
               {
                 "value": "버그 또는 성능 문제 때문에"
-              },
-              {
-                "value": "아직 플레이 중"
               },
               {
                 "isOther": true
@@ -1170,16 +1136,6 @@
           "textQuestion": {
             "paragraph": true
           }
-        }
-      }
-    },
-    {
-      "itemId": "47e2d924",
-      "title": "테스트 ID와 게임 빌드 버전을 적어주세요. (안내받은 경우에만 입력)",
-      "questionItem": {
-        "question": {
-          "questionId": "027534c6",
-          "textQuestion": {}
         }
       }
     }
