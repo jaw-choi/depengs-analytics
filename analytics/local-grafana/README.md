@@ -8,6 +8,9 @@ EKS를 지운 뒤에도 같은 대시보드를 내 PC에서 본다. 데이터는
 | prometheus | Exporter 수치 저장(7일) |
 | exporter | 5분마다 Athena 집계 → Prometheus 수치(EKS와 같은 코드, 로컬 빌드) |
 
+대시보드 3개: 플레이 분석·플레이 성능(`../k8s/apps/dashboards`), 파이프라인 상태(`./dashboards`, CloudWatch).
+같은 구성을 EC2에서 24시간 돌리려면 `../monitoring-ec2/README.md`(docker-compose.ec2.yml 사용).
+
 ## 실행
 ```powershell
 cd C:\depengs-analytics\analytics\local-grafana

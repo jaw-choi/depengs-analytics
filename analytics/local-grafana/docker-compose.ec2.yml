@@ -1,0 +1,43 @@
+# EC2용: 자격 증명은 인스턴스 IAM 역할(IMDSv2). ~/.aws 마운트 없음.
+# 실행: docker compose -f docker-compose.ec2.yml up -d --build  (EC2 user-data가 자동 실행)
+# 접속: SSM 포트 포워딩으로만(보안 그룹 인바운드 없음) → http://localhost:3001
+services:
+  grafana:
+    restart: unless-stopped
+    image: grafana/grafana:11.3.0
+    ports: ["127.0.0.1:3001:3000"]
+    environment:
+      GF_INSTALL_PLUGINS: grafana-athena-datasource
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?GRAFANA_ADMIN_PASSWORD required}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      AWS_DEFAULT_REGION: ap-northeast-2
+      AWS_AUTH_TYPE: default
+      AWS_PROFILE: ""
+    volumes:
+      - ./provisioning:/etc/grafana/provisioning:ro
+      - ../k8s/apps/dashboards:/var/lib/grafana/dashboards:ro
+      - ./dashboards:/var/lib/grafana/dashboards-pipeline:ro
+      - grafana-data:/var/lib/grafana
+    depends_on: [prometheus]
+
+  prometheus:
+    restart: unless-stopped
+    image: prom/prometheus:v2.55.1
+    command: ["--config.file=/etc/prometheus/prometheus.yml", "--storage.tsdb.retention.time=15d"]
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-data:/prometheus
+    depends_on: [exporter]
+
+  exporter:
+    restart: unless-stopped
+    build: ../perf
+    environment:
+      AWS_DEFAULT_REGION: ap-northeast-2
+      ATHENA_WORKGROUP: depengs-perf
+      WINDOW_HOURS: "72"
+      REFRESH_SEC: "300"
+
+volumes:
+  grafana-data:
+  prometheus-data:

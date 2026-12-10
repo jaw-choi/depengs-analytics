@@ -4,6 +4,7 @@
 # - 포트는 127.0.0.1에만 열어 같은 네트워크의 다른 PC에서 접근 불가
 services:
   grafana:
+    restart: unless-stopped
     image: grafana/grafana:11.3.0
     ports: ["127.0.0.1:3001:3000"]
     environment:
@@ -14,14 +15,17 @@ services:
       AWS_CONFIG_FILE: /aws/config
       AWS_PROFILE: ${AWS_PROFILE:-jae}
       AWS_DEFAULT_REGION: ap-northeast-2
+      AWS_AUTH_TYPE: credentials
     volumes:
       - ${USERPROFILE:-~}/.aws:/aws:ro
       - ./provisioning:/etc/grafana/provisioning:ro
       - ../k8s/apps/dashboards:/var/lib/grafana/dashboards:ro
+      - ./dashboards:/var/lib/grafana/dashboards-pipeline:ro
       - grafana-data:/var/lib/grafana
     depends_on: [prometheus]
 
   prometheus:
+    restart: unless-stopped
     image: prom/prometheus:v2.55.1
     command: ["--config.file=/etc/prometheus/prometheus.yml", "--storage.tsdb.retention.time=7d"]
     volumes:
@@ -30,6 +34,7 @@ services:
     depends_on: [exporter]
 
   exporter:
+    restart: unless-stopped
     build: ../perf            # ECR 없이 로컬에서 빌드(EKS와 같은 코드)
     environment:
       AWS_SHARED_CREDENTIALS_FILE: /aws/credentials

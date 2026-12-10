@@ -1,0 +1,113 @@
+# Depengs 모니터링 EC2: Grafana + Prometheus + Exporter (docker compose)
+# - 인바운드 없음(보안 그룹 규칙 0개). 접속은 SSM 포트 포워딩으로만.
+# - 권한: 인스턴스 역할 = SSM 접속 + Athena/Glue/S3(분석) 읽기 + CloudWatch 지표 읽기. 키 없음.
+# - Grafana 관리자 비밀번호: 부팅 때 무작위 생성 → SSM Parameter Store(SecureString)에만 저장.
+# 배포: aws cloudformation deploy --template-file template.yaml --stack-name depengs-monitoring \
+#        --capabilities CAPABILITY_NAMED_IAM --parameter-overrides VpcId=... SubnetId=...
+AWSTemplateFormatVersion: "2010-09-09"
+Description: Depengs monitoring EC2 (Grafana/Prometheus/exporter via docker compose, SSM-only access)
+
+Parameters:
+  VpcId: {Type: "AWS::EC2::VPC::Id"}
+  SubnetId: {Type: "AWS::EC2::Subnet::Id", Description: "공인 IP를 받는 서브넷(패키지·이미지 다운로드용, 인바운드는 없음)"}
+  InstanceType: {Type: String, Default: t3.small, AllowedValues: [t3.small, t3.medium]}
+  RepoUrl: {Type: String, Default: "https://github.com/jaw-choi/depengs-analytics.git"}
+  AmiId: {Type: "AWS::SSM::Parameter::Value<AWS::EC2::Image::Id>", Default: /aws/service/ami-amazon-linux-latest/al2023-ami-kernel-default-x86_64}
+
+Resources:
+  Role:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: depengs-monitoring-ec2
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement: [{Effect: Allow, Principal: {Service: ec2.amazonaws.com}, Action: sts:AssumeRole}]
+      ManagedPolicyArns: [arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore]
+      Policies:
+        - PolicyName: monitoring-read
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Sid: AthenaWorkgroup
+                Effect: Allow
+                Action: [athena:StartQueryExecution, athena:GetQueryExecution, athena:GetQueryResults, athena:StopQueryExecution, athena:GetWorkGroup]
+                Resource: !Sub arn:aws:athena:${AWS::Region}:${AWS::AccountId}:workgroup/depengs-perf
+              - Sid: AthenaBrowse
+                Effect: Allow
+                Action: [athena:ListWorkGroups, athena:ListDataCatalogs, athena:GetDataCatalog, athena:ListDatabases, athena:GetDatabase, athena:ListTableMetadata, athena:GetTableMetadata]
+                Resource: "*"
+              - Sid: GlueRead
+                Effect: Allow
+                Action: [glue:GetDatabase, glue:GetDatabases, glue:GetTable, glue:GetTables, glue:GetPartition, glue:GetPartitions]
+                Resource:
+                  - !Sub arn:aws:glue:${AWS::Region}:${AWS::AccountId}:catalog
+                  - !Sub arn:aws:glue:${AWS::Region}:${AWS::AccountId}:database/game_analytics
+                  - !Sub arn:aws:glue:${AWS::Region}:${AWS::AccountId}:table/game_analytics/*
+              - Sid: EventsRead
+                Effect: Allow
+                Action: s3:GetObject
+                Resource: !Sub arn:aws:s3:::game-analytics-export-${AWS::AccountId}/events/*
+              - Sid: AthenaResults
+                Effect: Allow
+                Action: [s3:GetObject, s3:PutObject, s3:AbortMultipartUpload]
+                Resource: !Sub arn:aws:s3:::game-analytics-export-${AWS::AccountId}/athena-results/perf/*
+              - Sid: BucketList
+                Effect: Allow
+                Action: [s3:ListBucket, s3:GetBucketLocation]
+                Resource: !Sub arn:aws:s3:::game-analytics-export-${AWS::AccountId}
+              - Sid: CloudWatchRead
+                Effect: Allow
+                Action: [cloudwatch:GetMetricData, cloudwatch:GetMetricStatistics, cloudwatch:ListMetrics, cloudwatch:DescribeAlarms, tag:GetResources, ec2:DescribeRegions]
+                Resource: "*"
+              - Sid: GrafanaPassword
+                Effect: Allow
+                Action: [ssm:PutParameter, ssm:GetParameter]
+                Resource: !Sub arn:aws:ssm:${AWS::Region}:${AWS::AccountId}:parameter/depengs/monitoring/grafana-admin-password
+
+  InstanceProfile:
+    Type: AWS::IAM::InstanceProfile
+    Properties: {Roles: [!Ref Role]}
+
+  SecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: depengs monitoring - no inbound, SSM only
+      VpcId: !Ref VpcId
+      SecurityGroupEgress: [{IpProtocol: "-1", CidrIp: 0.0.0.0/0}]
+      Tags: [{Key: Name, Value: depengs-monitoring}]
+
+  Instance:
+    Type: AWS::EC2::Instance
+    Properties:
+      ImageId: !Ref AmiId
+      InstanceType: !Ref InstanceType
+      IamInstanceProfile: !Ref InstanceProfile
+      MetadataOptions: {HttpTokens: required, HttpPutResponseHopLimit: 2}   # IMDSv2, 컨테이너에서도 역할 사용
+      BlockDeviceMappings: [{DeviceName: /dev/xvda, Ebs: {VolumeSize: 20, VolumeType: gp3, Encrypted: true}}]
+      NetworkInterfaces: [{DeviceIndex: "0", SubnetId: !Ref SubnetId, AssociatePublicIpAddress: true, GroupSet: [!Ref SecurityGroup]}]
+      Tags: [{Key: Name, Value: depengs-monitoring}, {Key: project, Value: depengs}]
+      UserData:
+        Fn::Base64: !Sub |
+          #!/bin/bash
+          set -euxo pipefail
+          exec > /var/log/depengs-setup.log 2>&1
+          dnf install -y docker git
+          mkdir -p /usr/local/lib/docker/cli-plugins
+          curl -sSL https://github.com/docker/compose/releases/download/v2.32.4/docker-compose-linux-x86_64 -o /usr/local/lib/docker/cli-plugins/docker-compose
+          chmod +x /usr/local/lib/docker/cli-plugins/docker-compose
+          systemctl enable --now docker
+          git clone --depth 1 ${RepoUrl} /opt/depengs
+          cd /opt/depengs/analytics/local-grafana
+          PW=$(openssl rand -base64 18 | tr -d '/+=')
+          aws ssm put-parameter --region ${AWS::Region} --name /depengs/monitoring/grafana-admin-password --type SecureString --value "$PW" --overwrite
+          umask 077; echo "GRAFANA_ADMIN_PASSWORD=$PW" > .env; unset PW
+          docker compose -f docker-compose.ec2.yml up -d --build
+          echo SETUP-DONE
+
+Outputs:
+  InstanceId: {Value: !Ref Instance}
+  Connect:
+    Description: 내 PC에서 실행 후 http://localhost:3001 (Session Manager 플러그인 필요)
+    Value: !Sub aws ssm start-session --region ${AWS::Region} --target ${Instance} --document-name AWS-StartPortForwardingSession --parameters portNumber=3001,localPortNumber=3001
+  PasswordCommand:
+    Value: !Sub aws ssm get-parameter --region ${AWS::Region} --name /depengs/monitoring/grafana-admin-password --with-decryption --query Parameter.Value --output text

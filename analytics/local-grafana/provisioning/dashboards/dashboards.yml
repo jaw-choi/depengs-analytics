@@ -7,3 +7,10 @@ providers:
     allowUiUpdates: false
     options:
       path: /var/lib/grafana/dashboards
+  - name: depengs-pipeline
+    folder: Depengs
+    type: file
+    disableDeletion: true
+    allowUiUpdates: false
+    options:
+      path: /var/lib/grafana/dashboards-pipeline
