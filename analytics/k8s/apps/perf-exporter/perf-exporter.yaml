@@ -33,6 +33,7 @@ spec:
           image: 137604529564.dkr.ecr.ap-northeast-2.amazonaws.com/depengs-perf-exporter:v1
           env:
             - {name: AWS_REGION, value: ap-northeast-2}
+            - {name: AWS_DEFAULT_REGION, value: ap-northeast-2}
             - {name: ATHENA_WORKGROUP, value: depengs-perf}
             - {name: WINDOW_HOURS, value: "72"}
             - {name: REFRESH_SEC, value: "300"}
