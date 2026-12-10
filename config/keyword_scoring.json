@@ -3,5 +3,10 @@
   "min_relevance": 60,
   "threshold": 70,
   "top_k": 5,
-  "max_trend_age_hours": 48
+  "max_trend_age_hours": 48,
+  "expressions": {
+    "min_usable": 60,
+    "threshold": 60,
+    "top_k": 5
+  }
 }

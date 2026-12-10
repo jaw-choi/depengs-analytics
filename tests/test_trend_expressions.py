@@ -75,6 +75,22 @@ class YouTubeCollectorTests(unittest.TestCase):
             get_all_category_videos("KR", 50, 0, category_id="24")
         self.assertEqual(self.calls[-1][1]["videoCategoryId"], "24")
 
+    def test_google_trends_is_off_unless_enabled(self):
+        import json, tempfile
+        from pathlib import Path
+        google = [{"keyword": "뉴스", "source": "google_trends"}]
+        with patch.dict("os.environ", {"YOUTUBE_API_KEY": ""}), \
+             patch("tools.trend_collector.get_trending_searches", return_value=google) as searches, \
+             patch("tools.trend_collector.get_popular_videos", return_value=[]):
+            rows, _, _ = collect_trends("KR")                              # 기본 설정: Google 인기 검색어 끔
+            searches.assert_not_called()
+            self.assertEqual(rows, [])
+            with tempfile.TemporaryDirectory() as directory:
+                (Path(directory) / "config").mkdir()
+                (Path(directory) / "config/trend_sources.json").write_text(json.dumps({"google_trends": True}))
+                rows, _, _ = collect_trends("KR", root=Path(directory))
+            self.assertEqual(rows, google)
+
     def test_collect_trends_adds_expressions_and_survives_failure(self):
         llm = StubLLM({"expressions": [{"expression": "럭키비키", "meaning": "m", "video_ids": ["v3"]}]})
         with patch.dict("os.environ", {"YOUTUBE_API_KEY": "k"}), \

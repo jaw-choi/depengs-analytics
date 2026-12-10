@@ -1,4 +1,8 @@
-"""Google Trends 검색어와 YouTube 인기 영상 등 트렌드 정보를 수집합니다."""
+"""YouTube 인기 영상과 유행 표현 등 트렌드 정보를 수집합니다.
+
+어떤 수집기를 쓸지는 config/trend_sources.json에서 정한다. Google 인기 검색어(google_trends)는
+뉴스·사건 키워드 위주라 게임 홍보에 맞지 않아 기본으로 끈다(코드는 남겨 두어 다시 켤 수 있다).
+"""
 import os
 import re
 import xml.etree.ElementTree as ET
@@ -74,11 +78,8 @@ def get_all_category_videos(region="KR", limit=50, comments_per_video=10, catego
 
 def _expression_llm(llm, config):
     """유행 표현 추출에만 config.llm_models[provider] 모델을 쓴다. 지정이 없으면 기본 LLM 그대로."""
-    from .llm import LLM
-    model = (config.get("llm_models") or {}).get(getattr(llm, "provider", None))
-    if not model or not isinstance(llm, LLM) or model == llm.model:
-        return llm
-    return LLM(llm.provider, model)
+    from .llm import step_llm
+    return step_llm(llm, config.get("llm_models"))
 
 
 def collect_trends(region="KR", llm=None, root=None):
@@ -86,8 +87,13 @@ def collect_trends(region="KR", llm=None, root=None):
 
     llm이 있으면 전체 카테고리 인기 영상 제목·댓글에서 유행 표현 후보도 추출한다(tools/expression_extractor.py).
     """
+    from .common import ROOT, load
     rows, warnings, failed = [], [], []
-    for collector in (get_trending_searches, get_popular_videos):
+    sources_path = (root or ROOT)/"config/trend_sources.json"
+    sources = load(sources_path) if sources_path.exists() else {}
+    collectors = [c for name, c in (("google_trends", get_trending_searches), ("youtube_popular", get_popular_videos))
+                  if sources.get(name, name != "google_trends")]
+    for collector in collectors:
         try:
             rows.extend(collector(region))
         except (RuntimeError, ValueError, KeyError, SyntaxError, ET.ParseError) as exc:
@@ -96,7 +102,6 @@ def collect_trends(region="KR", llm=None, root=None):
     if not os.getenv("YOUTUBE_API_KEY"):
         warnings.append("YOUTUBE_API_KEY not set; YouTube trends skipped.")
     elif llm is not None:
-        from .common import ROOT, load
         from .expression_extractor import extract_expressions
         config = load((root or ROOT)/"config/trend_expressions.json") or {}
         if config.get("enabled", True):
@@ -131,6 +136,6 @@ def build_trend_report(rows, region, demo=False, warnings=(), failed=()):
                     "candidates": rows},
         "insights": [],
         "limitations": ["Candidates are raw collected titles/keywords; relevance and safety are assessed later.",
-                        "Google Trends search spikes and YouTube video views are different signals.",
+                        "Popular-video titles and expressions from comments are different signals; neither measures search demand.",
                         *warnings],
     }

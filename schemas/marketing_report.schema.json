@@ -140,6 +140,15 @@
           },
           "title": "Feature Refs",
           "type": "array"
+        },
+        "llm_slang": {
+          "default": [],
+          "description": "수집 근거 없이 LLM이 자기 지식으로 넣은 게이머 유행어(사람 확인 필요)",
+          "items": {
+            "type": "string"
+          },
+          "title": "Llm Slang",
+          "type": "array"
         }
       },
       "required": [

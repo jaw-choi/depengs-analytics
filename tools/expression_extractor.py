@@ -16,6 +16,9 @@ EXTRACT_PROMPT = (
     "Exclude: people/celebrity/channel names, brand or product names, news events, politics, tragedies, "
     "profanity and vulgar slang (including the intensifier prefixes '개-' as in 개웃기네 and '존-' as in 존잘/존예, and 존나/ㅈㄴ), "
     "hate or harassment, and ordinary words that are not slang. "
+    "Aim for about {target} candidates when the text supports it, ordered from most to least widely used; "
+    "an expression seen in only one video is acceptable if it is clearly slang or a meme. Never pad the list "
+    "with ordinary words, and return fewer if there are not enough real candidates. "
     "For each expression cite the video_ids whose title or comments contain it. "
     "Return {'expressions':[{'expression':string,'meaning':string (Korean, one sentence),"
     "'video_ids':[string]}]}.")
@@ -43,7 +46,8 @@ def extract_expressions(videos, llm, region="KR", config=None):
     chars = int(config.get("comment_chars", 200))
     min_videos = int(config.get("min_videos", 2))
     banned = [re.compile(p) for p in config.get("exclude_expression_patterns") or []]
-    result = llm.json(EXTRACT_PROMPT, {"region": region, "videos": [
+    prompt = EXTRACT_PROMPT.replace("{target}", str(int(config.get("target_expressions", 10))))
+    result = llm.json(prompt, {"region": region, "videos": [
         {"video_id": v["video_id"], "title": v["title"], "comments": [c[:chars] for c in v.get("comments") or []]}
         for v in videos]})
     by_id = {v["video_id"]: v for v in videos}

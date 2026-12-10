@@ -4,6 +4,8 @@
 출력: 공통 규격 marketing_report (사용한 인사이트 ID·출처 기록) -> marketing/latest.json
 모든 결과는 관리자 검토용 초안이며 자동 게시하지 않는다.
 """
+import copy
+import re
 from datetime import datetime, timezone
 
 from tools.common import ROOT, load, save, now
@@ -16,7 +18,7 @@ AGENT_NAME = "marketing_agent"
 CHANNELS = ("instagram", "x", "steam")
 ASSESS_PROMPT = (
     "Assess each trend candidate for promoting the given game. Extract ONLY a literal substring of its keyword/title. "
-    "Return {'assessments':[{'candidate_id':integer,'keyword':string,'safe':boolean,'relevance':0-100,'customer_fit':0-100,'reason':string}]}. "
+    "Return {'assessments':[{'candidate_id':integer,'keyword':string,'safe':boolean,'relevance':0-100,'customer_fit':0-100,'reason':string}]}. Write reason in Korean. "
     "Reject unrelated, controversial, tragedy, political, harassment or misleading trends (safe=false). "
     "Video title candidates are not proven memes. expression_candidate rows are slang/meme candidates found in "
     "several popular videos (popularity_raw = number of videos); judge whether the expression fits a game post "
@@ -24,8 +26,107 @@ ASSESS_PROMPT = (
     "(needs observed in reviews and playtests), NOT measured preference.")
 
 
-def insight_pool(documents):
-    """customer/market 문서의 인사이트를 '<agent>:<insight_id>' 참조로 평탄화한다."""
+EXPRESSION_PROMPT = (
+    "Review slang/expression candidates collected from titles and comments of popular Korean YouTube videos, "
+    "for use in a promotional post for the given upcoming game. These are not about the game topic; judge only "
+    "whether each expression can be used naturally and safely in a positive game promo sentence. "
+    "Return {'reviews':[{'candidate_id':integer,'keyword':string,'safe':boolean,'usable':0-100,'tone_fit':0-100,"
+    "'duplicate_of':string|null,'meaning_check':string,'reason':string}]} with one review per candidate. "
+    "keyword must be the candidate keyword exactly. safe=false for offensive, mocking, sexual, political, "
+    "negative-meaning or age-inappropriate expressions. usable = how naturally it fits a positive promo sentence "
+    "about a game. tone_fit = fit with the game's tone and target players. duplicate_of = the keyword of another "
+    "candidate in this list that is the same expression (e.g. a transliteration or spelling variant), choosing the "
+    "more recognizable one as the original; otherwise null. meaning_check: Korean, one sentence, whether the given "
+    "meaning looks right or needs caution. reason: Korean, one sentence.")
+
+
+def review_expressions(trends, reviews, config=None, preferred=(), weights=None):
+    """유행 표현 후보를 '게임 홍보 문장에 자연스럽고 안전하게 쓸 수 있는가'로 고른다.
+
+    reviews: EXPRESSION_PROMPT 응답. config: keyword_scoring.json의 expressions 항목.
+    preferred: 사람이 고른 표현(marketing_draft.json의 preferred_expressions). 이번 수집에 실제로 있고
+    안전하다고 평가된 경우에만 선택하고 초안에 반드시 쓰게 한다. 없으면 쓰지 않고 경고만 남긴다.
+    반환: (ranked, review_rows, required, warnings)
+    """
+    config = {"min_usable": 60, "threshold": 60, "top_k": 5, **(config or {})}
+    ids = {i for i, t in enumerate(trends) if t.get("trend_type") == "expression_candidate"}
+    by_id = {}
+    for item in reviews or []:
+        if isinstance(item, dict) and item.get("candidate_id") in ids:
+            by_id.setdefault(item["candidate_id"], item)
+    # 같은 말 묶기: 서로를 같은 말로 지목하면(GOAT <-> 고트) 등장 영상이 많은 쪽, 같으면 먼저 수집된 쪽을 남긴다.
+    keyword_id = {trends[i]["keyword"].casefold(): i for i in ids}
+    def videos(i):
+        try:
+            return int(trends[i].get("popularity_raw") or 0)
+        except ValueError:
+            return 0
+    duplicate = {}
+    for i, item in by_id.items():
+        target = keyword_id.get(str(item.get("duplicate_of") or "").casefold())
+        if target is None or target == i:
+            continue
+        mutual = keyword_id.get(str(by_id.get(target, {}).get("duplicate_of") or "").casefold()) == i
+        if mutual and (videos(i), -i) > (videos(target), -target):
+            continue
+        duplicate[i] = trends[target]["keyword"]
+    assessments = []
+    for i, item in by_id.items():
+        try:
+            usable, tone = float(item.get("usable", 0)), float(item.get("tone_fit", 0))
+        except (TypeError, ValueError):
+            continue
+        assessments.append({"candidate_id": i, "keyword": trends[i]["keyword"],
+                            "safe": item.get("safe") is True and i not in duplicate,
+                            "relevance": max(0.0, min(100.0, usable)), "customer_fit": max(0.0, min(100.0, tone)),
+                            "reason": str(item.get("reason", ""))})
+    ranked = rank_keywords(trends, assessments, threshold=config["threshold"], weights=weights,
+                           min_relevance=config["min_usable"])[:config["top_k"]]
+    chosen = {r["candidate_id"] for r in ranked}
+    warnings, required = [], []
+    for wanted in preferred or ():
+        match = next((i for i in sorted(ids) if trends[i]["keyword"].casefold() == str(wanted).casefold()), None)
+        if match is None:
+            warnings.append(f"Preferred expression '{wanted}' was not collected this run; not used.")
+            continue
+        if by_id.get(match, {}).get("safe") is not True:
+            warnings.append(f"Preferred expression '{wanted}' was judged unsafe or not reviewed; not used.")
+            continue
+        if match not in chosen:
+            forced = rank_keywords(trends, [{**a, "safe": True} for a in assessments if a["candidate_id"] == match],
+                                   threshold=0, weights=weights, min_relevance=0)
+            ranked = [*forced, *ranked]
+            chosen.add(match)
+        required.append(trends[match]["keyword"])
+    for row in ranked:
+        row["preferred"] = row["keyword"] in required
+    rows = []
+    for i in sorted(ids):
+        item, t = by_id.get(i, {}), trends[i]
+        rows.append({"candidate_id": i, "keyword": t["keyword"], "meaning": t.get("meaning"),
+                     "videos": t.get("popularity_raw"), "evidence_urls": [e.get("url") for e in (t.get("evidence") or [])][:2],
+                     "safe": item.get("safe"), "usable": item.get("usable"), "tone_fit": item.get("tone_fit"),
+                     "duplicate_of": duplicate.get(i), "meaning_check": item.get("meaning_check"),
+                     "reason": item.get("reason"), "selected": i in chosen, "preferred": t["keyword"] in required})
+    rows.sort(key=lambda r: (not r["selected"], -(float(r["usable"]) if isinstance(r["usable"], (int, float)) else -1)))
+    return ranked, rows, required, warnings
+
+
+def _sample_size(item):
+    for ev in item.get("evidence") or []:
+        if ev.get("type") == "sample_size":
+            try:
+                return int(float(ev.get("value")))
+            except (TypeError, ValueError):
+                return None
+    return None
+
+
+def insight_pool(documents, min_quote_sample=30):
+    """customer/market 문서의 인사이트를 '<agent>:<insight_id>' 참조로 평탄화한다.
+
+    quote_numbers_allowed: 표본이 min_quote_sample 이상일 때만 점수·비율 같은 수치를 홍보 문구에 옮겨 쓸 수 있다.
+    """
     pool = {}
     for doc in documents:
         if not doc:
@@ -33,8 +134,10 @@ def insight_pool(documents):
         for item in doc["insights"]:
             ref = f"{doc['agent_name']}:{item['insight_id']}"
             claim_ok = item["marketing_eligible"] and item["source_type"] not in NON_CLAIM_SOURCES
+            size = _sample_size(item)
             pool[ref] = {"ref": ref, "source_agent": doc["agent_name"], **item,
-                         "allowed_usage": ["claim", "hypothesis", "targeting"] if claim_ok else ["hypothesis", "targeting"]}
+                         "allowed_usage": ["claim", "hypothesis", "targeting"] if claim_ok else ["hypothesis", "targeting"],
+                         "sample_size": size, "quote_numbers_allowed": bool(claim_ok and size is not None and size >= min_quote_sample)}
     return pool
 
 
@@ -84,16 +187,164 @@ def input_ref(doc, location):
             "demo": doc["demo"], "location": location}
 
 
+INLINE_HASHTAG = re.compile(r"(?<![\w&])#([^\s#]+)")
+TRAILING_HASHTAGS = re.compile(r"(?:\s*(?<![\w&])#[^\s#]+)+\s*$")
+# 사행성으로 읽힐 수 있는 표현. 게시물에 나오면 담당자 검토 경고를 남긴다(자동으로 지우지는 않음).
+SENSITIVE_TERMS = ("카지노", "도박", "베팅", "배팅", "잭팟", "올인", "티켓을 걸", "골드를 불리", "🎲", "🎰")
+MIN_FEATURES_PER_POST = 2
+X_LIMIT = 280
+PRE_RELEASE = re.compile(r"출시\s*(될|할)?\s*예정|곧\s*(\S+\s*){0,2}?(만나|만날|출시|찾아)|출시를\s*(앞|기대)|coming soon")
+# 설문·평가 수치나 '유저 평가'처럼 고객 반응을 공개적으로 주장하는 표현
+SURVEY_NUMBER = re.compile(r"\d+(\.\d+)?\s*점|\d+(\.\d+)?\s*%")
+SURVEY_CLAIM = re.compile(r"\d+(\.\d+)?\s*(점|%|퍼센트)|만족도|설문|플레이어\s*평가|유저\s*평가|높은\s*평가|호평")
+RELEASED_WORDS = ("지금 플레이", "지금 구매", "지금 다운로드", "지금 바로 플레이", "구매하세요")
+
+
+# 채널별 최소 분량. instagram/steam은 글자 수, x는 X 가중 글자 수(본문+해시태그).
+MIN_LENGTH = {"instagram": 300, "x": 180, "steam": 500}
+
+
+def post_length(channel, post):
+    return x_length(" ".join([post["text"], *post["hashtags"]])) if channel == "x" else len(post["text"])
+
+
+MAX_REVISIONS = 2
+
+
+def _banned_patterns():
+    path = ROOT/"config/trend_expressions.json"
+    patterns = (load(path) or {}).get("exclude_expression_patterns") or [] if path.exists() else []
+    return [re.compile(p) for p in patterns]
+
+
+def fixable_issues(posts, game=None, required=(), quote_ok=True):
+    """LLM에게 다시 쓰게 할 수 있는 문제 목록(한국어 지시문). 비어 있으면 고칠 것이 없다.
+    quote_ok=False면 표본이 충분한 고객 인사이트가 없으므로 설문 수치·평가 주장을 쓰면 안 된다."""
+    issues = []
+    for channel in CHANNELS:
+        if posts[channel].get("llm_slang"):
+            issues.append(f"{channel}: 수집되지 않은 유행어({', '.join(posts[channel]['llm_slang'])}) 삭제. "
+                          "유행어는 ranked_trends에 있는 표현만 쓸 것")
+        hit = next((m.group(0) for p in _banned_patterns() for m in [p.search(posts[channel]["text"])] if m), None)
+        if hit:
+            issues.append(f"{channel}: 비속어로 읽힐 수 있는 표현('{hit}') 삭제")
+    for channel in CHANNELS if quote_ok else ():
+        number = SURVEY_NUMBER.search(posts[channel]["text"])
+        if number and "테스트" not in posts[channel]["text"]:
+            issues.append(f"{channel}: 설문 수치('{number.group(0)}')를 쓸 때는 '내부 테스트에서'처럼 출처를 밝히고, "
+                          "'이미 인정받은'처럼 공개 평가로 부풀리지 말 것")
+    for channel in CHANNELS if not quote_ok else ():
+        found = SURVEY_CLAIM.search(posts[channel]["text"])
+        if found:
+            issues.append(f"{channel}: 설문 수치나 '평가·만족도' 주장('{found.group(0)}') 삭제. 응답 수가 적은 내부 테스트 결과라 "
+                          "공개 홍보에 수치나 평가로 쓸 수 없음. 기능 설명으로 바꿀 것")
+    social = " ".join(posts[c]["text"] + " " + " ".join(posts[c]["hashtags"]) for c in ("instagram", "x")).casefold()
+    for expression in required or ():
+        if expression.casefold() not in social:
+            issues.append(f"instagram 또는 x: 지정된 유행 표현 '{expression}'을 본문에 자연스럽게 넣고 trend_candidate_ids에 기록할 것")
+    pre_release = (game or {}).get("release_status") == "pre-release"
+    for channel in CHANNELS:
+        post = posts[channel]
+        length, lowered = post_length(channel, post), post["text"].lower()
+        if length < MIN_LENGTH.get(channel, 0):
+            issues.append(f"{channel}: 분량 부족(지금 {length}자, {MIN_LENGTH[channel]}자 이상)")
+        if channel == "x" and length > X_LIMIT:
+            issues.append(f"x: X 가중 글자 수 초과(지금 {length}, 해시태그 포함 {X_LIMIT} 이하로 줄일 것)")
+        found = [t for t in SENSITIVE_TERMS if t in post["text"] or any(t in h for h in post["hashtags"])]
+        if found:
+            issues.append(f"{channel}: 사행성으로 읽힐 수 있는 표현({', '.join(found)}) 삭제. 카드 미니게임은 빼거나 '카드 미니게임'이라고만 쓸 것")
+        if pre_release and not PRE_RELEASE.search(lowered):
+            issues.append(f"{channel}: 출시 예정 게임임을 알리는 문구 추가")
+        if pre_release and any(w in lowered for w in RELEASED_WORDS):
+            issues.append(f"{channel}: 이미 출시된 것처럼 읽히는 문구 삭제")
+    return issues
+
+
+def drop_unused_trends(posts, ranked):
+    """게시물이 쓴다고 표시한 트렌드가 본문에 실제로 없으면 표시를 지우고 경고를 돌려준다."""
+    keywords = {k["candidate_id"]: str(k["keyword"]) for k in ranked}
+    warnings = []
+    for channel in CHANNELS:
+        post = posts[channel]
+        kept = [i for i in post["trend_candidate_ids"]
+                if i in keywords and keywords[i].lower() in (post["text"] + " " + " ".join(post["hashtags"])).lower()]
+        removed = [keywords.get(i, str(i)) for i in post["trend_candidate_ids"] if i not in kept]
+        if removed:
+            warnings.append(f"{channel} draft listed trends not found in its text ({', '.join(removed)}); removed from trend_candidate_ids.")
+        post["trend_candidate_ids"] = kept
+    return warnings
+
+
+def x_length(text):
+    """X(트위터)의 가중 글자 수 근사치: 라틴 문자 등은 1, 한글·한자·이모지 등은 2. 이모지 변형 선택자는 세지 않는다."""
+    total = 0
+    for ch in text:
+        cp = ord(ch)
+        if cp == 0xFE0F:
+            continue
+        light = cp <= 0x10FF or 0x2000 <= cp <= 0x200D or 0x2010 <= cp <= 0x201F or 0x2032 <= cp <= 0x2037
+        total += 1 if light else 2
+    return total
+
+
 def normalize_posts(posts):
+    """해시태그를 hashtags 목록으로만 관리한다. 본문에 섞인 #태그는 목록으로 옮기고,
+    Steam 설명에는 해시태그를 쓰지 않으므로 모두 뺀다."""
     clean = {}
     for channel in CHANNELS:
         post = dict(posts[channel])
-        post["hashtags"] = ["#" + str(h).strip().lstrip("#").replace(" ", "") for h in post.get("hashtags", [])
-                            if str(h).strip().lstrip("#")]
+        text = str(post.get("text", "")).rstrip()
+        # 끝에 몰아 붙인 해시태그만 목록으로 옮긴다. 문장 중간의 #단어는 문장이 깨지지 않게 #만 뗀다.
+        trailing = TRAILING_HASHTAGS.search(text)
+        inline = INLINE_HASHTAG.findall(trailing.group(0)) if trailing else []
+        if trailing:
+            text = text[:trailing.start()]
+        text = INLINE_HASHTAG.sub(r"\1", text)
+        post["text"] = "\n".join(re.sub(r"[ \t]{2,}", " ", line).rstrip() for line in text.strip().splitlines()).strip()
+        tags = []
+        for h in [*post.get("hashtags", []), *inline]:
+            tag = "#" + str(h).strip().lstrip("#").replace(" ", "")
+            if tag != "#" and tag not in tags:
+                tags.append(tag)
+        post["hashtags"] = [] if channel == "steam" else tags
         for key in ("trend_candidate_ids", "insight_refs", "feature_refs"):
             post[key] = list(post.get(key, []))
+        body = (post["text"] + " " + " ".join(post["hashtags"])).casefold()
+        post["llm_slang"] = [w for w in dict.fromkeys(str(x).strip() for x in post.get("llm_slang") or [])
+                             if w and w.casefold().lstrip("#") in body]
         clean[channel] = post
     return clean
+
+
+def draft_warnings(posts, ranked, game=None, quote_ok=True):
+    """초안 품질 점검. 규칙 위반은 아니지만 담당자가 봐야 할 점을 경고로 남긴다."""
+    warnings = []
+    for channel in CHANNELS if not quote_ok else ():
+        found = SURVEY_CLAIM.search(posts[channel]["text"])
+        if found:
+            warnings.append(f"{channel} draft quotes survey results ('{found.group(0)}') but no customer insight "
+                            "has a large enough sample; remove before use.")
+    pre_release = (game or {}).get("release_status") == "pre-release"
+    for channel in CHANNELS:
+        post = posts[channel]
+        lowered = post["text"].lower()
+        if pre_release and not PRE_RELEASE.search(lowered):
+            warnings.append(f"{channel} draft does not say the game is upcoming (pre-release).")
+        if pre_release and any(w in lowered for w in RELEASED_WORDS):
+            warnings.append(f"{channel} draft reads as if the game is already released.")
+        length = post_length(channel, post)
+        if channel == "x" and length > X_LIMIT:
+            warnings.append(f"x draft is about {length}/{X_LIMIT} weighted characters; shorten before posting.")
+        if length < MIN_LENGTH.get(channel, 0):
+            warnings.append(f"{channel} draft is short ({length} < {MIN_LENGTH[channel]}{' weighted' if channel == 'x' else ''} characters).")
+        if len(set(post["feature_refs"])) < MIN_FEATURES_PER_POST:
+            warnings.append(f"{channel} draft uses fewer than {MIN_FEATURES_PER_POST} verified features.")
+        found = [t for t in SENSITIVE_TERMS if t in post["text"] or any(t in h for h in post["hashtags"])]
+        if found:
+            warnings.append(f"{channel} draft contains gambling-like wording ({', '.join(found)}); review before use.")
+    if ranked and not any(post["trend_candidate_ids"] for post in posts.values()):
+        warnings.append("Ranked trends were not used in any draft.")
+    return warnings
 
 
 def resolve_used_insights(result, pool, game):
@@ -250,33 +501,83 @@ class TrendMarketingAgent:
         if not demo and (not game.get("game_name") or game.get("placeholder")):
             raise ValueError("Edit config/game_info.json with verified game facts first")
 
-        pool = insight_pool([customer, market])
+        draft_config = load(root/"config/marketing_draft.json") if (root/"config/marketing_draft.json").exists() else {}
+        pool = insight_pool([customer, market], int(draft_config.get("min_sample_to_quote_numbers", 30)))
+        quote_ok = any(item["quote_numbers_allowed"] for item in pool.values())
         llm_insights = [{k: v for k, v in item.items() if k != "evidence"} for item in pool.values()]
+        # 영상 제목 등 주제형 후보는 '게임과 관련 있나'로, 유행 표현은 '홍보 문장에 쓸 수 있나'로 따로 평가한다.
+        topic_ids = [i for i, t in enumerate(trends) if t.get("trend_type") != "expression_candidate"]
+        expression_ids = [i for i, t in enumerate(trends) if t.get("trend_type") == "expression_candidate"]
+        assessments, expression_reviews = [], []
+        if not demo and topic_ids:
+            assessments = self.llm.json(ASSESS_PROMPT, {"game": game, "insights": llm_insights,
+                "candidates": [{"candidate_id": i, **{k: v for k, v in trends[i].items() if k != "evidence"}}
+                               for i in topic_ids]})["assessments"]
+        if not demo and expression_ids:
+            expression_reviews = self.llm.json(EXPRESSION_PROMPT, {"game": game,
+                "candidates": [{"candidate_id": i, "keyword": trends[i]["keyword"], "meaning": trends[i].get("meaning"),
+                                "videos_containing": trends[i].get("popularity_raw")} for i in expression_ids]}).get("reviews", [])
+        if not demo and not trends:
+            warnings.append("No fresh trends available; do not label generic hashtags as trending.")
         if demo:
             assessments = [{"candidate_id":0,"keyword":"시간 순삭","safe":True,"relevance":90,"customer_fit":85,"reason":"가상의 몰입형 표현"},
                            {"candidate_id":1,"keyword":"전략게임","safe":True,"relevance":100,"customer_fit":90,"reason":"가상 장르 관련 표현"}]
-        elif trends:
-            assessments = self.llm.json(ASSESS_PROMPT, {"game": game, "insights": llm_insights,
-                "candidates": [{"candidate_id": i, **{k: v for k, v in t.items() if k != "evidence"}}
-                               for i, t in enumerate(trends)]})["assessments"]
-        else:
-            assessments = []
-            warnings.append("No fresh trends available; do not label generic hashtags as trending.")
-        ranked = rank_keywords(trends, assessments, threshold=scoring.get("threshold", 70),
+        ranked = rank_keywords(trends, [a for a in assessments if a.get("candidate_id") not in expression_ids],
+                               threshold=scoring.get("threshold", 70),
                                weights=scoring.get("weights"), min_relevance=scoring.get("min_relevance", 60))
         ranked = ranked[:scoring.get("top_k", 5)]
+        expression_ranked, expression_rows, required, expression_warnings = review_expressions(
+            trends, expression_reviews, scoring.get("expressions"),
+            () if demo else draft_config.get("preferred_expressions") or (),
+            scoring.get("weights"))
+        ranked = [*ranked, *expression_ranked]
+        warnings.extend(expression_warnings)
+        if expression_ids and len([r for r in expression_rows if r["selected"]]) < 3:
+            warnings.append(f"Only {sum(r['selected'] for r in expression_rows)} usable expression(s) out of "
+                            f"{len(expression_ids)} collected; see expression_review.")
 
         if demo:
             result = demo_content(pool)
         else:
             prompt = (root/"prompts/marketing_prompt.txt").read_text(encoding="utf-8")
-            result = self.llm.json(prompt, {"game": game, "insights": llm_insights,
+            # 초안 작성 단계만 config/marketing_draft.json의 모델을 쓴다(트렌드 평가는 기본 모델).
+            from tools.llm import step_llm
+            draft_llm = step_llm(self.llm, draft_config.get("llm_models"))
+            payload = {"game": game, "insights": llm_insights,
                 "market_summary": market["summary"], "market_positioning": market_positioning(market),
                 "regional_market": regional,
                 "customer_summary": customer["summary"] if customer else None,
-                "ranked_trends": ranked})
+                "ranked_trends": ranked, "required_expressions": required}
+            result = draft_llm.json(prompt, payload)
+            result["posts"] = normalize_posts(result["posts"])
+            # 분량이 모자란 채널이 있으면 부족한 정도를 알려 주고 한 번만 다시 쓰게 한다.
+            # 고친 초안이 규칙 검증을 통과하지 못하면 처음 초안을 쓴다.
+            # 분량·X 글자 수·사행성 표현·출시 예정 안내 문제가 있으면 문제를 알려 주고 다시 쓰게 한다(최대 2번).
+            # 다시 쓴 초안이 규칙 검증을 통과하고 문제가 줄었을 때만 바꾼다. 남은 문제는 경고로 남는다.
+            issues = fixable_issues(result["posts"], game, required, quote_ok)
+            for attempt in range(MAX_REVISIONS):
+                if not issues:
+                    break
+                try:
+                    revised = draft_llm.json(prompt, {**payload, "previous_draft": result,
+                        "revision_request": "이전 초안(previous_draft)의 아래 문제를 고쳐 전체 JSON을 다시 작성하라. "
+                                            "다른 규칙과 잘 된 부분은 그대로 유지하고, 분량은 검증된 기능 설명을 더 구체적으로 풀어 채운다: "
+                                            + "; ".join(issues)})
+                    revised["posts"] = normalize_posts(revised["posts"])
+                    resolve_used_insights(copy.deepcopy(revised), pool, game)
+                except (KeyError, TypeError, ValueError, RuntimeError) as exc:
+                    warnings.append(f"Draft revision {attempt + 1} failed and was skipped: {type(exc).__name__}")
+                    continue
+                remaining = fixable_issues(revised["posts"], game, required, quote_ok)
+                warnings.append(f"Draft revision {attempt + 1}: {len(issues)} issue(s) -> {len(remaining)}.")
+                if len(remaining) <= len(issues):
+                    result, issues = revised, remaining
         result["posts"] = normalize_posts(result["posts"])
+        if not demo:
+            warnings.extend(drop_unused_trends(result["posts"], ranked))
         used = resolve_used_insights(result, pool, game)
+        if not demo:
+            warnings.extend(draft_warnings(result["posts"], ranked, game, quote_ok))
 
         report = {
             "schema_version": SCHEMA_VERSION, "agent_name": AGENT_NAME, "generated_at": now(),
@@ -295,7 +596,8 @@ class TrendMarketingAgent:
                              {"name": "game_info", "type": "file", "uri": "config/game_info.json"}],
             "summary": str(result.get("summary", "")),
             "target_audience": result["target_audience"], "strategy": result["strategy"],
-            "keyword_scoring": {k: scoring.get(k) for k in ("weights", "min_relevance", "threshold", "top_k")},
+            "keyword_scoring": {k: scoring.get(k) for k in ("weights", "min_relevance", "threshold", "top_k", "expressions")},
+            "expression_review": expression_rows, "required_expressions": required,
             "ranked_keywords": ranked, "posts": result["posts"], "used_insights": used,
             "warnings": warnings,
             "limitations": ["Draft for human review; do not auto-publish.",

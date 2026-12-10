@@ -154,6 +154,7 @@ class Post(BaseModel):
     trend_candidate_ids: list[int] = []
     insight_refs: list[str] = []
     feature_refs: list[int] = Field(default=[], description="config/game_info.json verified_features 인덱스")
+    llm_slang: list[str] = Field(default=[], description="수집 근거 없이 LLM이 자기 지식으로 넣은 게이머 유행어(사람 확인 필요)")
 
     @model_validator(mode="after")
     def _hashtags(self):
