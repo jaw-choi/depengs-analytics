@@ -1,0 +1,47 @@
+# EKS 없이 내 PC에서 Grafana 보기: docker compose up -d  →  http://localhost:3001
+# - Grafana: Athena(직접 조회) + Prometheus(Exporter 집계) 데이터소스, 대시보드는 ../k8s/apps/dashboards 그대로 사용
+# - AWS 자격 증명: 내 PC의 ~/.aws 를 읽기 전용으로 연결(프로필 jae). 컨테이너 안에 키를 복사하지 않음
+# - 포트는 127.0.0.1에만 열어 같은 네트워크의 다른 PC에서 접근 불가
+services:
+  grafana:
+    image: grafana/grafana:11.3.0
+    ports: ["127.0.0.1:3001:3000"]
+    environment:
+      GF_INSTALL_PLUGINS: grafana-athena-datasource
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?.env 파일에 GRAFANA_ADMIN_PASSWORD를 넣으세요}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      AWS_SHARED_CREDENTIALS_FILE: /aws/credentials
+      AWS_CONFIG_FILE: /aws/config
+      AWS_PROFILE: ${AWS_PROFILE:-jae}
+      AWS_DEFAULT_REGION: ap-northeast-2
+    volumes:
+      - ${USERPROFILE:-~}/.aws:/aws:ro
+      - ./provisioning:/etc/grafana/provisioning:ro
+      - ../k8s/apps/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana-data:/var/lib/grafana
+    depends_on: [prometheus]
+
+  prometheus:
+    image: prom/prometheus:v2.55.1
+    command: ["--config.file=/etc/prometheus/prometheus.yml", "--storage.tsdb.retention.time=7d"]
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-data:/prometheus
+    depends_on: [exporter]
+
+  exporter:
+    build: ../perf            # ECR 없이 로컬에서 빌드(EKS와 같은 코드)
+    environment:
+      AWS_SHARED_CREDENTIALS_FILE: /aws/credentials
+      AWS_CONFIG_FILE: /aws/config
+      AWS_PROFILE: ${AWS_PROFILE:-jae}
+      AWS_DEFAULT_REGION: ap-northeast-2
+      ATHENA_WORKGROUP: depengs-perf
+      WINDOW_HOURS: "72"
+      REFRESH_SEC: "300"
+    volumes:
+      - ${USERPROFILE:-~}/.aws:/aws:ro
+
+volumes:
+  grafana-data:
+  prometheus-data:
