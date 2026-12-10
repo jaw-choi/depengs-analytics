@@ -2,7 +2,7 @@ python-dotenv>=1.0,<2
 # 공통 JSON 스키마 검증 (필수)
 pydantic>=2.6,<3
 # S3 저장소(STORAGE_BACKEND=s3) 및 LLM_PROVIDER=bedrock
-boto3>=1.35,<2
+boto3[crt]>=1.35,<2
 # 테스트
 pytest>=8
 # Optional: 팀원 저장소에서 JSON Schema 파일만으로 검증할 때

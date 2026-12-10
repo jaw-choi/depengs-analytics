@@ -5,10 +5,10 @@ import sys
 from pathlib import Path
 from tools.common import ROOT
 from tools.llm import LLM
-from tools.s3_storage import ResultStore
+from tools.s3_storage import ResultStore, market_namespace
 from agents.market_agent import MarketIntelligenceAgent
 from agents.marketing_agent import TrendMarketingAgent
-from tools.discord_sender import send_discord_report
+from tools.discord_sender import deliver_report, webhook_routes
 
 def main(argv=None, root=ROOT):
     try:
@@ -17,7 +17,8 @@ def main(argv=None, root=ROOT):
     except ImportError:
         pass
     parser=argparse.ArgumentParser(description="Depengs GamePulse local analysis pipeline")
-    parser.add_argument("--stage",choices=["all","market","marketing"],default="all")
+    parser.add_argument("--stage",choices=["all","market","marketing","discord"],default="all",
+                        help="discord: 이미 저장된 최신 결과(검토한 초안)를 다시 만들지 않고 Discord로만 전송")
     modes=parser.add_mutually_exclusive_group()
     modes.add_argument("--demo",action="store_true",help="Offline synthetic fixtures, no API or LLM calls")
     modes.add_argument("--cache",action="store_true",help="Use real cached raw data; still calls LLM")
@@ -34,11 +35,21 @@ def main(argv=None, root=ROOT):
         parser.error("Require 1 <= sample <= limit <= 1000")
     if args.language!="all" and args.stage!="market":
         parser.error("--language other than all is a separate comparison run: use it with --stage market")
+    if args.stage=="discord" and (args.demo or args.cache):
+        parser.error("--stage discord sends the stored real results; do not combine with --demo or --cache")
     if args.send_discord and (args.demo or args.stage=="market"):
         parser.error("Discord requires real marketing report")
     mode="demo" if args.demo else "cache" if args.cache else "live"
     try:
         store=ResultStore.from_env(root, demo=args.demo, backend=args.storage)
+        if args.stage=="discord":
+            marketing=store.load_latest("marketing", required=True)
+            print(f"Discord: sending stored marketing report run {marketing['run_id']} ({marketing['generated_at'][:16]} UTC)")
+            customer=json.loads(args.customer_file.read_text(encoding="utf-8")) if args.customer_file else None
+            print_routes(deliver_report(store,root,marketing,customer))
+            return 0
+        if args.send_discord:
+            webhook_routes()   # 웹훅 설정이 틀리면 분석·LLM 호출 전에 멈춘다
         llm=None if args.demo else LLM(args.provider)
         market=None
         if args.stage in ("all","market"):
@@ -72,14 +83,22 @@ def main(argv=None, root=ROOT):
             for warning in marketing["warnings"]:
                 print("Warning:",warning)
             if args.send_discord:
-                market=market or store.load_latest("market", required=True)
-                send_discord_report(market,marketing,agent.customer)
-                print("Discord delivery requested successfully")
+                # 전송은 에이전트와 분리된 단계: 저장된 초안과 그 입력 run을 저장소에서 읽어 보낸다.
+                try:
+                    print_routes(deliver_report(store,root,marketing,customer))
+                except Exception as exc:
+                    print(f"Failed: Discord delivery: {type(exc).__name__}: {exc} "
+                          f"(draft saved; retry with --stage discord)",file=sys.stderr)
+                    return 1
         print("Results:", root/("outputs/demo" if args.demo else "outputs"))
         return 0
     except Exception as exc:
         print(f"Failed: {type(exc).__name__}: {exc}",file=sys.stderr)
         return 1
+
+def print_routes(routes):
+    for section,name in routes.items():
+        print(f"  Discord {section}: sent via {name}")
 
 if __name__=="__main__":
     raise SystemExit(main())

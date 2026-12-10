@@ -12,9 +12,11 @@ from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
 import main
-from agents.marketing_agent import TrendMarketingAgent, insight_pool, resolve_used_insights
+from agents.marketing_agent import (TrendMarketingAgent, draft_warnings, drop_unused_trends, fixable_issues, insight_pool,
+                                    normalize_posts, review_expressions,
+                                    resolve_used_insights)
 from tools.common import ROOT, load, save
-from tools.discord_sender import format_report, split_message
+from tools.discord_sender import deliver_report, format_report, send_discord_report, split_message
 from tools.s3_storage import ResultStore
 from tools.schemas import validate
 
@@ -91,10 +93,121 @@ def project(directory):
 
 
 class MarketingRuleTests(unittest.TestCase):
+    def test_hashtags_moved_out_of_text_and_steam_has_none(self):
+        raw = {"instagram": {"text": "펭귄을 합성해 보세요! #웨이브디펜스 #펭귄", "hashtags": ["펭귄", "#게임추천"]},
+               "x": {"text": "보스전 #보스", "hashtags": []},
+               "steam": {"text": "100스테이지 도전 #웨이브디펜스", "hashtags": ["#웨이브디펜스"]}}
+        posts = normalize_posts(raw)
+        self.assertEqual(posts["instagram"]["text"], "펭귄을 합성해 보세요!")
+        self.assertEqual(posts["instagram"]["hashtags"], ["#펭귄", "#게임추천", "#웨이브디펜스"])
+        self.assertEqual(posts["x"]["hashtags"], ["#보스"])
+        self.assertEqual((posts["steam"]["text"], posts["steam"]["hashtags"]), ("100스테이지 도전", []))
+        slang = normalize_posts({**raw, "x": {"text": "이 조합 완전 갓겜 각", "hashtags": [], "llm_slang": ["갓겜", "없는말", "갓겜"]}})
+        self.assertEqual(slang["x"]["llm_slang"], ["갓겜"])
+        mid = normalize_posts({**raw, "x": {"text": "#depengs에서 만나요! #PC게임", "hashtags": []}})
+        self.assertEqual((mid["x"]["text"], mid["x"]["hashtags"]), ("depengs에서 만나요!", ["#PC게임"]))
+
+    def test_trend_ids_must_appear_in_text(self):
+        posts = {"instagram": {"text": "오늘도 고트 전략", "hashtags": [], "trend_candidate_ids": [1, 2]},
+                 "x": {"text": "펭귄", "hashtags": ["#맛도리"], "trend_candidate_ids": [2]},
+                 "steam": {"text": "설명", "hashtags": [], "trend_candidate_ids": []}}
+        warnings = drop_unused_trends(posts, [{"candidate_id": 1, "keyword": "고트"}, {"candidate_id": 2, "keyword": "맛도리"}])
+        self.assertEqual(posts["instagram"]["trend_candidate_ids"], [1])
+        self.assertEqual(posts["x"]["trend_candidate_ids"], [2])
+        self.assertEqual(len(warnings), 1)
+
+    def test_expression_review_selects_usable_and_preferred(self):
+        def expr(word, videos):
+            return {"keyword": word, "source": "youtube_expression", "trend_type": "expression_candidate",
+                    "popularity_raw": str(videos), "meaning": "m", "evidence": [{"url": f"https://y/{word}"}]}
+        trends = [{"keyword": "영상 제목", "source": "youtube", "trend_type": "video_title_candidate"},
+                  expr("GOAT", 4), expr("맛도리", 3), expr("고트", 3), expr("재탕", 2), expr("갓겜", 2)]
+        reviews = [{"candidate_id": 1, "safe": True, "usable": 55, "tone_fit": 80},       # 기준 미달이지만 지정됨
+                   {"candidate_id": 2, "safe": True, "usable": 75, "tone_fit": 70},
+                   {"candidate_id": 3, "safe": True, "usable": 80, "tone_fit": 80, "duplicate_of": "GOAT"},
+                   {"candidate_id": 4, "safe": False, "usable": 10, "tone_fit": 10},
+                   {"candidate_id": 5, "safe": True, "usable": 90, "tone_fit": 90},
+                   {"candidate_id": 0, "safe": True, "usable": 99, "tone_fit": 99}]          # 표현이 아닌 후보는 무시
+        ranked, rows, required, warnings = review_expressions(trends, reviews, preferred=["goat", "킹받네"])
+        self.assertEqual(required, ["GOAT"])
+        self.assertEqual({r["keyword"] for r in ranked}, {"GOAT", "맛도리", "갓겜"})
+        self.assertTrue(next(r for r in ranked if r["keyword"] == "GOAT")["preferred"])
+        self.assertEqual([r["keyword"] for r in rows if not r["selected"]], ["고트", "재탕"])
+        self.assertEqual(len(rows), 5)
+        self.assertEqual(warnings, ["Preferred expression '킹받네' was not collected this run; not used."])
+        # 서로를 같은 말로 지목하면 등장 영상이 많은 GOAT를 남긴다.
+        mutual = [dict(r) for r in reviews]
+        mutual[0]["duplicate_of"] = "고트"
+        mutual[0]["usable"] = 90
+        ranked, rows, _, _ = review_expressions(trends, mutual)
+        self.assertIn("GOAT", {r["keyword"] for r in ranked})
+        self.assertEqual(next(r for r in rows if r["keyword"] == "고트")["duplicate_of"], "GOAT")
+        self.assertIsNone(next(r for r in rows if r["keyword"] == "GOAT")["duplicate_of"])
+        # 지정했어도 안전하지 않다고 평가되면 쓰지 않는다.
+        _, _, required, warnings = review_expressions(trends, reviews, preferred=["재탕"])
+        self.assertEqual(required, [])
+        self.assertIn("unsafe", warnings[0])
+
+    def test_fixable_issues(self):
+        def post(text, hashtags=()):
+            return {"text": text, "hashtags": list(hashtags), "feature_refs": [], "trend_candidate_ids": []}
+        game = {"release_status": "pre-release"}
+        good = {"instagram": post("곧 출시 예정 " + "가" * 320), "x": post("곧 만나요 " + "가" * 100),
+                "steam": post("출시 예정 " + "가" * 520)}
+        self.assertEqual(fixable_issues(good, game), [])
+        self.assertEqual(fixable_issues({**good, "steam": post("곧 Steam에서 출시될 예정 " + "가" * 520)}, game), [])
+        self.assertEqual(fixable_issues({**good, "steam": post("곧 Steam에서 만날 수 있습니다 " + "가" * 520)}, game), [])
+        self.assertEqual(len(fixable_issues({**good, "steam": post("지금 바로 " + "가" * 520)}, game)), 1)
+        survey = {**good, "steam": post("출시 예정. 그림체 만족도 4.8점 " + "가" * 520)}
+        self.assertIn("출처", fixable_issues(survey, game, quote_ok=True)[0])
+        labeled = {**good, "steam": post("출시 예정. 내부 테스트에서 그림체 만족도 4.8점 " + "가" * 520)}
+        self.assertEqual(fixable_issues(labeled, game, quote_ok=True), [])
+        self.assertIn("설문 수치", fixable_issues(survey, game, quote_ok=False)[0])
+        self.assertEqual(len(fixable_issues(good, game, required=["GOAT"])), 1)
+        good["x"] = post("곧 만나요 GOAT " + "가" * 100)
+        self.assertEqual(fixable_issues(good, game, required=["GOAT"]), [])
+        self.assertIn("비속어", fixable_issues({**good, "x": post("곧 만나요 존맛 " + "가" * 100)}, game)[0])
+        self.assertIn("수집되지 않은 유행어", fixable_issues({**good, "x": {**post("곧 만나요 갓겜 " + "가" * 100), "llm_slang": ["갓겜"]}}, game)[0])
+        bad = {**good, "x": post("곧 만나요 " + "가" * 150), "steam": post("출시 예정 카드 미니게임에서 티켓을 걸고 " + "가" * 520)}
+        issues = fixable_issues(bad, game)
+        self.assertEqual(len(issues), 2, issues)
+        self.assertTrue(issues[0].startswith("x: X 가중 글자 수 초과"))
+        self.assertIn("티켓을 걸", issues[1])
+
+    def test_draft_warnings(self):
+        def post(text, features, trends=(), x=False):
+            pad = " " + "가" * (95 if x else 520)     # 분량 경고가 나지 않을 만큼 채운다
+            return {"text": text + pad, "hashtags": [], "feature_refs": list(features), "trend_candidate_ids": list(trends)}
+        posts = {"instagram": post("카드 미니게임", [0, 4]), "x": post("카지노에서 한판!", [0], x=True),
+                 "steam": post("설명", [0, 1, 5, 6])}
+        warnings = draft_warnings(posts, ranked=[{"candidate_id": 3}])
+        self.assertEqual(len(warnings), 3)
+        self.assertTrue(any("x draft uses fewer" in w for w in warnings))
+        self.assertTrue(any("gambling-like" in w and "카지노" in w for w in warnings))
+        self.assertTrue(any("not used" in w for w in warnings))
+        posts["x"] = post("보스전과 무한 모드", [5, 6], trends=[3], x=True)
+        self.assertEqual(draft_warnings(posts, ranked=[{"candidate_id": 3}]), [])
+        game = {"release_status": "pre-release"}
+        posts = {"instagram": post("🐧 출시 예정! 기대해 주세요", [0, 4]), "x": post("지금 플레이하세요" + "가" * 60, [5, 6], x=True),
+                 "steam": post("곧 만나요", [0, 1])}
+        warnings = draft_warnings(posts, ranked=[], game=game)
+        self.assertEqual(len(warnings), 3, warnings)
+        self.assertTrue(any("x draft does not say" in w for w in warnings))
+        self.assertTrue(any("already released" in w for w in warnings))
+        self.assertTrue(any("weighted characters" in w for w in warnings))
+
     def setUp(self):
         market = load(ROOT / "examples/market_insight.example.json")
         self.pool = insight_pool([CUSTOMER, market])
         self.market_ref = "market_agent:" + market["insights"][0]["insight_id"]
+
+    def test_quote_numbers_need_enough_samples(self):
+        def doc(n):
+            return {"agent_name": "customer_agent", "insights": [{"insight_id": "a", "source_type": "human",
+                    "marketing_eligible": True, "evidence": [{"type": "sample_size", "value": n}]}]}
+        self.assertFalse(insight_pool([doc(4)])["customer_agent:a"]["quote_numbers_allowed"])
+        self.assertTrue(insight_pool([doc(40)])["customer_agent:a"]["quote_numbers_allowed"])
+        self.assertEqual(insight_pool([doc(4)])["customer_agent:a"]["allowed_usage"][0], "claim")
 
     def test_claims_only_from_eligible_human_insights(self):
         ok = marketing_output(refs_claim=["customer_agent:cust-human-strategy-01"], refs_hyp=[self.market_ref])
@@ -177,6 +290,70 @@ class LivePathIntegrationTests(unittest.TestCase):
             self.assertEqual(self.run_main(root, llm2, ["--stage", "marketing", "--cache"]), 0)
             self.assertEqual(store.load_latest("marketing")["inputs"]["trends"]["run_id"], trends["run_id"])
 
+            # --send-discord: 에이전트가 초안을 저장한 뒤, 별도 전송 단계가 초안과 그 입력 run을 저장소에서 읽어 보낸다.
+            hook = {"DISCORD_WEBHOOK_URL": "https://discord.com/api/webhooks/1/token"}
+            with patch("tools.discord_sender.send_discord_report", return_value={"drafts": "DISCORD_WEBHOOK_URL"}) as send, \
+                 patch.dict("os.environ", hook):
+                llm3 = StubLLM(marketing_output(refs_hyp=["market_agent:mkt-hyp-01"]))
+                self.assertEqual(self.run_main(root, llm3, ["--stage", "marketing", "--cache", "--send-discord"]), 0)
+            sent_draft = store.load_latest("marketing")
+            self.assertEqual(send.call_args.args[1]["run_id"], sent_draft["run_id"])
+            self.assertEqual(send.call_args.args[0]["run_id"], sent_draft["inputs"]["market"]["run_id"])
+            self.assertEqual(send.call_args.args[3]["run_id"], sent_draft["inputs"]["trends"]["run_id"])
+            # 웹훅 설정이 없으면 분석·LLM 호출 전에 멈춘다.
+            no_hooks = {k: "" for k in ("DISCORD_WEBHOOK_URL", "DISCORD_WEBHOOK_MARKET", "DISCORD_WEBHOOK_CUSTOMER",
+                                        "DISCORD_WEBHOOK_TRENDS", "DISCORD_WEBHOOK_DRAFTS")}
+            with patch("main.LLM") as make_llm, patch.dict("os.environ", {**no_hooks, "STORAGE_BACKEND": "local"}):
+                self.assertEqual(main.main(["--stage", "marketing", "--cache", "--send-discord"], root=root), 1)
+            make_llm.assert_not_called()
+            # 초안을 만든 뒤 트렌드 latest가 바뀌어도, 전송은 초안이 쓴 트렌드 run을 보낸다.
+            store.save("trends", {**trends, "run_id": "trends-newer-run"})
+            with patch("tools.discord_sender.send_discord_report") as send, patch.dict("os.environ", {**hook, "STORAGE_BACKEND": "local"}):
+                self.assertEqual(main.main(["--stage", "discord"], root=root), 0)
+            self.assertEqual(send.call_args.args[3]["run_id"], trends["run_id"])
+            # 초안이 쓴 입력 run이 저장소에 없으면 다른 결과를 섞어 보내지 않고 멈춘다.
+            missing = copy.deepcopy(sent_draft)
+            missing["inputs"]["trends"]["run_id"] = "no-such-run"
+            with patch("tools.discord_sender.send_discord_report") as send, patch.dict("os.environ", hook), \
+                 self.assertRaises(ValueError):
+                deliver_report(store, root, missing)
+            send.assert_not_called()
+            store.save("trends", trends)   # 이후 검증을 위해 latest를 원래 run으로 되돌림
+
+            # 검토한 초안을 다시 만들지 않고 그대로 Discord로 보낸다(LLM 호출 없음).
+            stored = store.load_latest("marketing")
+            with patch("tools.discord_sender.send_discord_report") as send, patch("main.LLM") as make_llm, \
+                 patch.dict("os.environ", {"STORAGE_BACKEND": "local"}):
+                self.assertEqual(main.main(["--stage", "discord"], root=root), 0)
+            make_llm.assert_not_called()
+            self.assertEqual(send.call_args.args[1]["run_id"], stored["run_id"])
+            self.assertEqual(send.call_args.args[3]["run_id"], trends["run_id"])   # 트렌드 결과도 함께 전달
+
+            # 분야별 웹훅: 지정한 분야는 해당 채널로, 나머지는 기본 주소로 보낸다.
+            hook = "https://discord.com/api/webhooks/{}/token"
+            env = {"DISCORD_WEBHOOK_URL": hook.format("default"), "DISCORD_WEBHOOK_MARKET": hook.format("market"),
+                   "DISCORD_WEBHOOK_DRAFTS": hook.format("drafts"), "DISCORD_WEBHOOK_CUSTOMER": "",
+                   "DISCORD_WEBHOOK_TRENDS": ""}
+            with patch("tools.discord_sender.http") as post, patch.dict("os.environ", env):
+                routes = send_discord_report(market, stored, CUSTOMER, trends)
+            self.assertEqual(routes, {"market": "DISCORD_WEBHOOK_MARKET", "customer": "DISCORD_WEBHOOK_URL",
+                                      "trends": "DISCORD_WEBHOOK_URL", "drafts": "DISCORD_WEBHOOK_DRAFTS"})
+            sent = [(c.args[0], json.dumps(c.kwargs["payload"]["embeds"], ensure_ascii=False)) for c in post.call_args_list]
+            self.assertTrue(sent[0][0].endswith("/market/token") and "시장 분석" in sent[0][1])
+            self.assertTrue(any(u.endswith("/drafts/token") and "Instagram" in t for u, t in sent))
+            self.assertFalse(any("customer_agent:" in t for _, t in sent))       # 카드에는 추적용 ID를 넣지 않음
+            for c in post.call_args_list:                                       # Discord 제한
+                embeds = c.kwargs["payload"]["embeds"]
+                self.assertLessEqual(len(embeds), 10)
+                self.assertTrue(all(len(f["value"]) <= 1024 for e in embeds for f in e.get("fields", [])))
+            self.assertTrue(all(c.kwargs["payload"]["allowed_mentions"] == {"parse": []} for c in post.call_args_list))
+            # 주소가 하나라도 틀리면 아무것도 보내지 않는다.
+            with patch("tools.discord_sender.http") as post, \
+                 patch.dict("os.environ", {**env, "DISCORD_WEBHOOK_URL": "", "DISCORD_WEBHOOK_TRENDS": "http://evil.example/x"}):
+                with self.assertRaises(ValueError):
+                    send_discord_report(market, stored, CUSTOMER, trends)
+            post.assert_not_called()
+
     def test_region_language_run_is_passed_as_regional_context(self):
         def reviews(app_id, limit, language):
             return [{**r, "language": "koreana" if language == "koreana" or i % 2 else "english"}
@@ -250,3 +427,14 @@ class MarketPositioningInputTests(unittest.TestCase):
                            "observed_feedback": "o", "match": "partial"}])
         self.assertEqual(market_positioning({"metrics": {}}), [])
         self.assertEqual(market_positioning({}), [])
+
+
+def test_market_opportunity_card_lists_positioning_and_hypotheses():
+    from tools.discord_sender import opportunity_embeds
+    market = {"metrics": {"playtime_findings": [{"app_id": 1, "finding": "1-5h 65%(23건)"}],
+                          "positioning": [{"app_id": 1, "store_message": "s", "observed_feedback": "o", "match": "mismatch"}]},
+              "insights": [{"insight_id": "mkt-hyp-01", "finding": "가설" * 300, "recommendation": "검증" * 300}] * 8}
+    cards = opportunity_embeds(market, {1: "Game"})
+    text = str(cards)
+    assert "❌ 불일치" in text and "1-5h 65%" in text and "기회 가설 8" in text
+    assert all(sum(len(f["name"]) + len(f["value"]) for f in c["fields"]) <= 5000 for c in cards)

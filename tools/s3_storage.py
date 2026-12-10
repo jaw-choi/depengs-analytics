@@ -159,5 +159,19 @@ class ResultStore:
         validate(kind, document)
         return document
 
+    def load_run(self, namespace, run_id, generated_at):
+        """history에서 특정 run을 읽는다(generated_at의 날짜 폴더). 없으면 None."""
+        kind = schema_kind(namespace)
+        if not run_id or not _RUN_ID.match(str(run_id)):
+            raise StorageError(f"Invalid {namespace} run_id: {run_id!r}")
+        key = self._key(namespace, "history", str(generated_at or "")[:10], f"{run_id}.json")
+        document = self._get(key)
+        if document is None:
+            return None
+        if bool(document.get("demo")) != self.demo or document.get("run_id") != run_id:
+            raise StorageError(f"{self.location(key)} does not match the requested run")
+        validate(kind, document)
+        return document
+
     def latest_location(self, namespace):
         return self.location(self._key(namespace, "latest.json"))
